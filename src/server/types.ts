@@ -32,9 +32,22 @@ export type PositionStatus =
 
 export type EmergencyStopLevel = 0 | 1 | 2 | 3 | 4 | 5;
 
+export type DailyLossBasis = 'START_OF_DAY_EQUITY' | 'ALLOCATED_CAPITAL';
+export type DrawdownScope = 'ACCOUNT_WIDE' | 'STRATEGY_GROUP';
+export type BreachAction =
+  | 'BLOCK_NEW_ORDERS'
+  | 'REDUCE_EXPOSURE'
+  | 'CLOSE_POSITIONS'
+  | 'ACTIVATE_EMERGENCY_STOP';
+
 export interface RiskPolicy {
   id: string;
+  environment: BrokerEnvironment;
   version: string;
+  configVersion: number;
+  allocatedCapital: number;
+  baseCurrency: string;
+  maxPermittedLeverage: number;
   maxRiskPerTradePct: number;
   maxDailyLossPct: number;
   maxDrawdownPct: number;
@@ -44,10 +57,174 @@ export interface RiskPolicy {
   minRewardRiskRatio: number;
   maxSpreadPct: number;
   maxDataAgeMs: number;
+  dailyLossBasis: DailyLossBasis;
+  dailyResetTimezone: string;
+  dailyResetHour: number;
+  drawdownScope: DrawdownScope;
+  breachAction: BreachAction;
+  policyReviewRequired: boolean;
+  explicitOwnerAuthorizationRequired: boolean;
   allowLiveExecution: boolean;
   liveAuthorizedByOwner: boolean;
   emergencyStopLevel: EmergencyStopLevel;
   updatedAt: string;
+}
+
+export interface RiskPolicyInput {
+  allocatedCapital: number;
+  baseCurrency: string;
+  maxPermittedLeverage: number;
+  maxRiskPerTradePct: number;
+  maxDailyLossPct: number;
+  maxDrawdownPct: number;
+  maxMarginUtilizationPct: number;
+  maxInstrumentExposurePct: number;
+  maxConcurrentPositions: number;
+  minRewardRiskRatio: number;
+  maxSpreadPct: number;
+  maxDataAgeMs: number;
+  dailyLossBasis: DailyLossBasis;
+  dailyResetTimezone: string;
+  dailyResetHour: number;
+  drawdownScope: DrawdownScope;
+  breachAction: BreachAction;
+  policyReviewRequired: boolean;
+}
+
+export interface RiskScopeOverride {
+  id: string;
+  environment: BrokerEnvironment;
+  scopeType: 'INSTRUMENT' | 'STRATEGY';
+  scopeKey: string;
+  maxRiskPerTradePct: number | null;
+  maxLeverage: number | null;
+  maxExposurePct: number | null;
+  maxDrawdownPct: number | null;
+  enabled: boolean;
+  updatedAt: string;
+}
+
+export interface PortfolioSnapshot {
+  id: string;
+  accountId: string;
+  environment: BrokerEnvironment;
+  currency: string;
+  valuationBasis: DailyLossBasis;
+  dayKey: string;
+  dayStartEquity: number;
+  dayStartBalance: number;
+  netExternalCashflow: number;
+  highWatermarkEquity: number;
+  currentEquity: number;
+  realizedPnlToday: number;
+  unrealizedPnl: number;
+  feesAndFinancingToday: number;
+  updatedAt: string;
+}
+
+export interface RiskPolicyImpactAssessment {
+  openPositionsCount: number;
+  pendingOrdersCount: number;
+  currentMarginUtilizationPct: number;
+  projectedBreachesOnCurrentExposure: string[];
+  materialChangeDetected: boolean;
+  invalidatesLiveAuthorization: boolean;
+  warnings: string[];
+}
+
+export interface RiskPolicyProposal {
+  id: string;
+  environment: BrokerEnvironment;
+  baseConfigVersion: number;
+  proposedPolicy: RiskPolicyInput;
+  impact: RiskPolicyImpactAssessment;
+  reason: string;
+  status: 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'REJECTED' | 'CANCELLED';
+  sourceVersionId: string | null;
+  createdAt: string;
+  confirmedAt: string | null;
+}
+
+export interface RiskPolicyVersionRecord {
+  id: string;
+  environment: BrokerEnvironment;
+  configVersion: number;
+  policyVersion: string;
+  policy: RiskPolicy;
+  changeSummary: string;
+  impact: RiskPolicyImpactAssessment | null;
+  previousVersionId: string | null;
+  approvedBy: string;
+  approvalEventId: string;
+  effectiveAt: string;
+  createdAt: string;
+}
+
+export interface RiskConfigAuditRecord {
+  id: string;
+  environment: BrokerEnvironment;
+  parameterId: string;
+  previousValue: string;
+  newValue: string;
+  configurationVersion: number;
+  riskPolicyVersion: string;
+  authorizingOwnerId: string;
+  approvalEventId: string;
+  effectiveActivationTime: string;
+  impactAssessmentJson: string;
+  createdAt: string;
+}
+
+export interface LiveAuthorizationRecord {
+  id: string;
+  environment: 'LIVE';
+  brokerAccountId: string;
+  allocatedCapital: number;
+  maxPermittedLeverage: number;
+  maxDailyLossPct: number;
+  maxDrawdownPct: number;
+  policyVersion: string;
+  configVersion: number;
+  authorizedBy: string;
+  status: 'ACTIVE' | 'REVOKED' | 'INVALIDATED_BY_CHANGE';
+  invalidationReason: string | null;
+  authorizedAt: string;
+  revokedAt: string | null;
+}
+
+export interface ConstraintTierEntry {
+  tier:
+    | 'OWNER_CONFIGURABLE'
+    | 'MANDATORY_PLATFORM_SAFETY'
+    | 'BROKER_IMPOSED'
+    | 'REGULATORY_RESTRICTION'
+    | 'OPERATIONAL_EMERGENCY';
+  label: string;
+  maxLeverage: number | null;
+  maxRiskPerTradePct: number | null;
+  maxMarginUtilizationPct: number | null;
+  maxExposurePct: number | null;
+  notes: string;
+}
+
+export interface EffectiveRiskProfile {
+  environment: BrokerEnvironment;
+  epic: string | null;
+  strategyId: string | null;
+  allocatedCapital: number;
+  baseCurrency: string;
+  effectiveLeverageCeiling: number;
+  effectiveRiskPerTradePct: number;
+  effectiveDailyLossPct: number;
+  effectiveDrawdownPct: number;
+  effectiveMarginUtilizationPct: number;
+  effectiveInstrumentExposurePct: number;
+  effectiveConcurrentPositions: number;
+  regulatoryMaxLeverage: number | null;
+  brokerMaxLeverage: number | null;
+  emergencyStopLevel: EmergencyStopLevel;
+  liveExecutionAuthorized: boolean;
+  tiers: ConstraintTierEntry[];
 }
 
 export interface InstrumentSpec {
@@ -118,6 +295,7 @@ export interface RiskAssessmentResult {
   accountId: string;
   environment: BrokerEnvironment;
   policyVersion: string;
+  configVersion: number;
   decision: 'APPROVED' | 'REJECTED';
   requestedSize: number;
   recommendedMaxSize: number;
@@ -125,8 +303,10 @@ export interface RiskAssessmentResult {
   calculatedRiskPct: number;
   rewardRiskRatio: number | null;
   projectedMarginUtilizationPct: number;
+  effectiveLeverageCeiling: number;
   checks: RiskCheckDetail[];
   reasons: string[];
+  breachDetected: boolean;
   expiresAt: string;
   createdAt: string;
 }

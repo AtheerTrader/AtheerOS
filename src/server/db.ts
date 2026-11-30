@@ -6,21 +6,39 @@ import type {
   AuditEventRecord,
   BrokerEnvironment,
   InstrumentSpec,
+  LiveAuthorizationRecord,
+  PortfolioSnapshot,
   RiskPolicy,
+  RiskScopeOverride,
   StrategyConfig,
 } from './types.ts';
 
+const configuredDbPath = process.env.ATHEER_DB_PATH?.trim();
 const DATA_DIR = path.resolve(process.cwd(), 'data');
-if (!fs.existsSync(DATA_DIR)) {
+if (!configuredDbPath && !fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
+} else if (configuredDbPath && configuredDbPath !== ':memory:') {
+  const parent = path.dirname(path.resolve(configuredDbPath));
+  if (!fs.existsSync(parent)) {
+    fs.mkdirSync(parent, { recursive: true });
+  }
 }
 
-const DB_PATH = path.join(DATA_DIR, 'atheer.db');
+const DB_PATH = configuredDbPath || path.join(DATA_DIR, 'atheer.db');
 
 export const db = new DatabaseSync(DB_PATH);
-db.exec('PRAGMA journal_mode = WAL;');
+if (DB_PATH !== ':memory:') {
+  db.exec('PRAGMA journal_mode = WAL;');
+}
 db.exec('PRAGMA foreign_keys = ON;');
 db.exec('PRAGMA synchronous = NORMAL;');
+
+function ensureColumn(table: string, column: string, definition: string): void {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+  }
+}
 
 export function initDatabase(): void {
   db.exec(`
@@ -79,7 +97,12 @@ export function initDatabase(): void {
 
     CREATE TABLE IF NOT EXISTS risk_policies (
       id TEXT PRIMARY KEY,
+      environment TEXT NOT NULL UNIQUE CHECK(environment IN ('DEMO', 'LIVE')),
       version TEXT NOT NULL,
+      config_version INTEGER NOT NULL DEFAULT 1,
+      allocated_capital REAL NOT NULL DEFAULT 100.0,
+      base_currency TEXT NOT NULL DEFAULT '',
+      max_permitted_leverage INTEGER NOT NULL DEFAULT 200,
       max_risk_per_trade_pct REAL NOT NULL,
       max_daily_loss_pct REAL NOT NULL,
       max_drawdown_pct REAL NOT NULL,
@@ -89,10 +112,124 @@ export function initDatabase(): void {
       min_reward_risk_ratio REAL NOT NULL,
       max_spread_pct REAL NOT NULL,
       max_data_age_ms INTEGER NOT NULL,
+      daily_loss_basis TEXT NOT NULL DEFAULT 'START_OF_DAY_EQUITY',
+      daily_reset_timezone TEXT NOT NULL DEFAULT 'UTC',
+      daily_reset_hour INTEGER NOT NULL DEFAULT 0,
+      drawdown_scope TEXT NOT NULL DEFAULT 'ACCOUNT_WIDE',
+      breach_action TEXT NOT NULL DEFAULT 'BLOCK_NEW_ORDERS',
+      policy_review_required INTEGER NOT NULL DEFAULT 1,
+      explicit_owner_auth_required INTEGER NOT NULL DEFAULT 1,
       allow_live_execution INTEGER NOT NULL DEFAULT 0,
       live_authorized_by_owner INTEGER NOT NULL DEFAULT 0,
       emergency_stop_level INTEGER NOT NULL DEFAULT 0,
       updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS risk_policy_proposals (
+      id TEXT PRIMARY KEY,
+      environment TEXT NOT NULL CHECK(environment IN ('DEMO', 'LIVE')),
+      base_config_version INTEGER NOT NULL,
+      proposed_json TEXT NOT NULL,
+      impact_json TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('PENDING_CONFIRMATION', 'CONFIRMED', 'REJECTED', 'CANCELLED')),
+      source_version_id TEXT,
+      created_at TEXT NOT NULL,
+      confirmed_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS risk_policy_versions (
+      id TEXT PRIMARY KEY,
+      environment TEXT NOT NULL CHECK(environment IN ('DEMO', 'LIVE')),
+      config_version INTEGER NOT NULL,
+      policy_version TEXT NOT NULL,
+      policy_json TEXT NOT NULL,
+      change_summary TEXT NOT NULL,
+      impact_json TEXT,
+      previous_version_id TEXT,
+      approved_by TEXT NOT NULL,
+      approval_event_id TEXT NOT NULL,
+      effective_at TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE(environment, config_version)
+    );
+
+    CREATE TABLE IF NOT EXISTS risk_config_audit_trail (
+      id TEXT PRIMARY KEY,
+      environment TEXT NOT NULL CHECK(environment IN ('DEMO', 'LIVE')),
+      parameter_id TEXT NOT NULL,
+      previous_value TEXT NOT NULL,
+      new_value TEXT NOT NULL,
+      configuration_version INTEGER NOT NULL,
+      risk_policy_version TEXT NOT NULL,
+      authorizing_owner_id TEXT NOT NULL,
+      approval_event_id TEXT NOT NULL,
+      effective_activation_time TEXT NOT NULL,
+      impact_assessment_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS risk_scope_overrides (
+      id TEXT PRIMARY KEY,
+      environment TEXT NOT NULL CHECK(environment IN ('DEMO', 'LIVE')),
+      scope_type TEXT NOT NULL CHECK(scope_type IN ('INSTRUMENT', 'STRATEGY')),
+      scope_key TEXT NOT NULL,
+      max_risk_per_trade_pct REAL,
+      max_leverage INTEGER,
+      max_exposure_pct REAL,
+      max_drawdown_pct REAL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL,
+      UNIQUE(environment, scope_type, scope_key)
+    );
+
+    CREATE TABLE IF NOT EXISTS portfolio_snapshots (
+      id TEXT PRIMARY KEY,
+      account_id TEXT NOT NULL,
+      environment TEXT NOT NULL CHECK(environment IN ('DEMO', 'LIVE')),
+      currency TEXT NOT NULL,
+      valuation_basis TEXT NOT NULL DEFAULT 'START_OF_DAY_EQUITY',
+      day_key TEXT NOT NULL,
+      day_start_equity TEXT NOT NULL,
+      day_start_balance TEXT NOT NULL,
+      net_external_cashflow TEXT NOT NULL DEFAULT '0',
+      high_watermark_equity TEXT NOT NULL,
+      current_equity TEXT NOT NULL,
+      realized_pnl_today TEXT NOT NULL DEFAULT '0',
+      unrealized_pnl TEXT NOT NULL DEFAULT '0',
+      fees_and_financing_today TEXT NOT NULL DEFAULT '0',
+      updated_at TEXT NOT NULL,
+      UNIQUE(account_id, environment)
+    );
+
+    CREATE TABLE IF NOT EXISTS live_authorizations (
+      id TEXT PRIMARY KEY,
+      environment TEXT NOT NULL CHECK(environment = 'LIVE'),
+      broker_account_id TEXT NOT NULL,
+      allocated_capital TEXT NOT NULL,
+      max_permitted_leverage INTEGER NOT NULL,
+      max_daily_loss_pct TEXT NOT NULL,
+      max_drawdown_pct TEXT NOT NULL,
+      policy_version TEXT NOT NULL,
+      config_version INTEGER NOT NULL,
+      confirmation_phrase TEXT NOT NULL,
+      authorized_by TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('ACTIVE', 'REVOKED', 'INVALIDATED_BY_CHANGE')),
+      invalidation_reason TEXT,
+      authorized_at TEXT NOT NULL,
+      revoked_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS notifications (
+      id TEXT PRIMARY KEY,
+      environment TEXT NOT NULL,
+      severity TEXT NOT NULL,
+      category TEXT NOT NULL,
+      title TEXT NOT NULL,
+      message TEXT NOT NULL,
+      metadata_json TEXT NOT NULL,
+      read INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS trading_intents (
@@ -108,6 +245,8 @@ export function initDatabase(): void {
       entry_price TEXT,
       stop_loss TEXT NOT NULL,
       take_profit TEXT,
+      policy_version TEXT,
+      config_version INTEGER,
       created_at TEXT NOT NULL
     );
 
@@ -117,6 +256,7 @@ export function initDatabase(): void {
       account_id TEXT NOT NULL,
       environment TEXT NOT NULL CHECK(environment IN ('DEMO', 'LIVE')),
       policy_version TEXT NOT NULL,
+      config_version INTEGER NOT NULL DEFAULT 1,
       decision TEXT NOT NULL CHECK(decision IN ('APPROVED', 'REJECTED')),
       requested_size TEXT NOT NULL,
       recommended_max_size TEXT NOT NULL,
@@ -150,6 +290,8 @@ export function initDatabase(): void {
       broker_deal_id TEXT,
       execution_price TEXT,
       rejection_reason TEXT,
+      policy_version TEXT,
+      config_version INTEGER,
       submitted_at TEXT NOT NULL,
       confirmed_at TEXT,
       updated_at TEXT NOT NULL,
@@ -227,42 +369,122 @@ export function initDatabase(): void {
     );
   `);
 
+  // Backward-compatible column upgrades for existing pre-migration SQLite DBs
+  ensureColumn('risk_policies', 'environment', "TEXT NOT NULL DEFAULT 'DEMO'");
+  ensureColumn('risk_policies', 'config_version', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('risk_policies', 'allocated_capital', 'REAL NOT NULL DEFAULT 100.0');
+  ensureColumn('risk_policies', 'base_currency', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn('risk_policies', 'max_permitted_leverage', 'INTEGER NOT NULL DEFAULT 200');
+  ensureColumn('risk_policies', 'daily_loss_basis', "TEXT NOT NULL DEFAULT 'START_OF_DAY_EQUITY'");
+  ensureColumn('risk_policies', 'daily_reset_timezone', "TEXT NOT NULL DEFAULT 'UTC'");
+  ensureColumn('risk_policies', 'daily_reset_hour', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('risk_policies', 'drawdown_scope', "TEXT NOT NULL DEFAULT 'ACCOUNT_WIDE'");
+  ensureColumn('risk_policies', 'breach_action', "TEXT NOT NULL DEFAULT 'BLOCK_NEW_ORDERS'");
+  ensureColumn('risk_policies', 'policy_review_required', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('risk_policies', 'explicit_owner_auth_required', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('trading_intents', 'policy_version', 'TEXT');
+  ensureColumn('trading_intents', 'config_version', 'INTEGER');
+  ensureColumn('risk_assessments', 'config_version', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('orders', 'policy_version', 'TEXT');
+  ensureColumn('orders', 'config_version', 'INTEGER');
+
   seedInitialRecords();
 }
 
-function seedInitialRecords(): void {
-  const now = new Date().toISOString();
+function seedEnvironmentPolicy(env: BrokerEnvironment, now: string): void {
+  const id = `policy-${env}`;
+  const existing = db
+    .prepare('SELECT id FROM risk_policies WHERE environment = ? OR id = ?')
+    .get(env, id) as { id: string } | undefined;
 
-  const existingPolicy = db
-    .prepare('SELECT id FROM risk_policies WHERE id = ?')
-    .get('default-policy');
+  if (!existing) {
+    // Migrate legacy single 'default-policy' into DEMO if present
+    if (env === 'DEMO') {
+      const legacy = db.prepare("SELECT * FROM risk_policies WHERE id = 'default-policy'").get() as
+        | Record<string, unknown>
+        | undefined;
+      if (legacy) {
+        db.prepare(`DELETE FROM risk_policies WHERE id = 'default-policy'`).run();
+      }
+    }
 
-  if (!existingPolicy) {
     db.prepare(
       `INSERT INTO risk_policies (
-        id, version, max_risk_per_trade_pct, max_daily_loss_pct, max_drawdown_pct,
+        id, environment, version, config_version, allocated_capital, base_currency,
+        max_permitted_leverage, max_risk_per_trade_pct, max_daily_loss_pct, max_drawdown_pct,
         max_margin_utilization_pct, max_instrument_exposure_pct, max_concurrent_positions,
         min_reward_risk_ratio, max_spread_pct, max_data_age_ms,
+        daily_loss_basis, daily_reset_timezone, daily_reset_hour, drawdown_scope,
+        breach_action, policy_review_required, explicit_owner_auth_required,
         allow_live_execution, live_authorized_by_owner, emergency_stop_level, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
-      'default-policy',
+      id,
+      env,
       '1.0.0',
+      1,
+      100.0, // Initial Default: 100 account-currency units
+      '', // Explicit currency required (never silently assumed)
+      200, // Initial Default: 1:200 leverage
       1.0,
-      3.0,
-      8.0,
+      10.0, // Initial Default: 10% max daily loss
+      10.0, // Initial Default: 10% max drawdown
       50.0,
       25.0,
       4,
       1.5,
       0.35,
       15000,
+      'START_OF_DAY_EQUITY',
+      'UTC',
       0,
-      0,
+      'ACCOUNT_WIDE',
+      'BLOCK_NEW_ORDERS',
+      1, // policy_review_required
+      1, // explicit_owner_auth_required
+      0, // allow_live_execution disabled by default
+      0, // live_authorized_by_owner disabled by default
       0,
       now
     );
   }
+
+  // Ensure initial v1 immutable version snapshot exists
+  const existingVer = db
+    .prepare('SELECT id FROM risk_policy_versions WHERE environment = ? AND config_version = 1')
+    .get(env);
+
+  if (!existingVer) {
+    const policy = getRiskPolicy(env);
+    const verId = `ver-${env.toLowerCase()}-1`;
+    const eventId = `init-${env.toLowerCase()}-v1`;
+    db.prepare(
+      `INSERT OR IGNORE INTO risk_policy_versions (
+        id, environment, config_version, policy_version, policy_json,
+        change_summary, impact_json, previous_version_id, approved_by,
+        approval_event_id, effective_at, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      verId,
+      env,
+      policy.configVersion,
+      policy.version,
+      JSON.stringify(policy),
+      `Initial ${env} default policy baseline (Capital: 100, Max Leverage: 1:200, Daily Loss: 10%, Max Drawdown: 10%)`,
+      null,
+      null,
+      'SYSTEM_DEFAULT_SEED',
+      eventId,
+      now,
+      now
+    );
+  }
+}
+
+function seedInitialRecords(): void {
+  const now = new Date().toISOString();
+  seedEnvironmentPolicy('DEMO', now);
+  seedEnvironmentPolicy('LIVE', now);
 
   const initialInstruments: InstrumentSpec[] = [
     {
@@ -491,13 +713,15 @@ function seedInitialRecords(): void {
   );
 }
 
-export function getRiskPolicy(): RiskPolicy {
-  const row = db
-    .prepare('SELECT * FROM risk_policies WHERE id = ?')
-    .get('default-policy') as Record<string, unknown>;
+export function mapRiskPolicyRow(row: Record<string, unknown>): RiskPolicy {
   return {
     id: String(row.id),
+    environment: (String(row.environment || 'DEMO') === 'LIVE' ? 'LIVE' : 'DEMO') as BrokerEnvironment,
     version: String(row.version),
+    configVersion: Number(row.config_version ?? 1),
+    allocatedCapital: Number(row.allocated_capital ?? 100),
+    baseCurrency: String(row.base_currency ?? ''),
+    maxPermittedLeverage: Number(row.max_permitted_leverage ?? 200),
     maxRiskPerTradePct: Number(row.max_risk_per_trade_pct),
     maxDailyLossPct: Number(row.max_daily_loss_pct),
     maxDrawdownPct: Number(row.max_drawdown_pct),
@@ -507,11 +731,134 @@ export function getRiskPolicy(): RiskPolicy {
     minRewardRiskRatio: Number(row.min_reward_risk_ratio),
     maxSpreadPct: Number(row.max_spread_pct),
     maxDataAgeMs: Number(row.max_data_age_ms),
+    dailyLossBasis:
+      String(row.daily_loss_basis || 'START_OF_DAY_EQUITY') === 'ALLOCATED_CAPITAL'
+        ? 'ALLOCATED_CAPITAL'
+        : 'START_OF_DAY_EQUITY',
+    dailyResetTimezone: String(row.daily_reset_timezone || 'UTC'),
+    dailyResetHour: Number(row.daily_reset_hour ?? 0),
+    drawdownScope:
+      String(row.drawdown_scope || 'ACCOUNT_WIDE') === 'STRATEGY_GROUP'
+        ? 'STRATEGY_GROUP'
+        : 'ACCOUNT_WIDE',
+    breachAction: (String(row.breach_action || 'BLOCK_NEW_ORDERS') as RiskPolicy['breachAction']),
+    policyReviewRequired: Boolean(row.policy_review_required ?? 1),
+    explicitOwnerAuthorizationRequired: Boolean(row.explicit_owner_auth_required ?? 1),
     allowLiveExecution: Boolean(row.allow_live_execution),
     liveAuthorizedByOwner: Boolean(row.live_authorized_by_owner),
     emergencyStopLevel: Number(row.emergency_stop_level) as RiskPolicy['emergencyStopLevel'],
     updatedAt: String(row.updated_at),
   };
+}
+
+export function getRiskPolicy(env?: BrokerEnvironment): RiskPolicy {
+  const targetEnv = env ?? getActiveEnvironment();
+  const row = db
+    .prepare('SELECT * FROM risk_policies WHERE environment = ? LIMIT 1')
+    .get(targetEnv) as Record<string, unknown> | undefined;
+
+  if (!row) {
+    seedEnvironmentPolicy(targetEnv, new Date().toISOString());
+    const seeded = db
+      .prepare('SELECT * FROM risk_policies WHERE environment = ? LIMIT 1')
+      .get(targetEnv) as Record<string, unknown>;
+    return mapRiskPolicyRow(seeded);
+  }
+  return mapRiskPolicyRow(row);
+}
+
+export function getRiskScopeOverrides(env: BrokerEnvironment): RiskScopeOverride[] {
+  const rows = db
+    .prepare('SELECT * FROM risk_scope_overrides WHERE environment = ? ORDER BY scope_type, scope_key')
+    .all(env) as Array<Record<string, unknown>>;
+  return rows.map((r) => ({
+    id: String(r.id),
+    environment: String(r.environment) as BrokerEnvironment,
+    scopeType: String(r.scope_type) as 'INSTRUMENT' | 'STRATEGY',
+    scopeKey: String(r.scope_key),
+    maxRiskPerTradePct: r.max_risk_per_trade_pct !== null ? Number(r.max_risk_per_trade_pct) : null,
+    maxLeverage: r.max_leverage !== null ? Number(r.max_leverage) : null,
+    maxExposurePct: r.max_exposure_pct !== null ? Number(r.max_exposure_pct) : null,
+    maxDrawdownPct: r.max_drawdown_pct !== null ? Number(r.max_drawdown_pct) : null,
+    enabled: Boolean(r.enabled),
+    updatedAt: String(r.updated_at),
+  }));
+}
+
+export function getActiveLiveAuthorization(): LiveAuthorizationRecord | null {
+  const row = db
+    .prepare(
+      `SELECT * FROM live_authorizations WHERE environment = 'LIVE' AND status = 'ACTIVE' ORDER BY authorized_at DESC LIMIT 1`
+    )
+    .get() as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    environment: 'LIVE',
+    brokerAccountId: String(row.broker_account_id),
+    allocatedCapital: Number(row.allocated_capital),
+    maxPermittedLeverage: Number(row.max_permitted_leverage),
+    maxDailyLossPct: Number(row.max_daily_loss_pct),
+    maxDrawdownPct: Number(row.max_drawdown_pct),
+    policyVersion: String(row.policy_version),
+    configVersion: Number(row.config_version),
+    authorizedBy: String(row.authorized_by),
+    status: String(row.status) as LiveAuthorizationRecord['status'],
+    invalidationReason: row.invalidation_reason ? String(row.invalidation_reason) : null,
+    authorizedAt: String(row.authorized_at),
+    revokedAt: row.revoked_at ? String(row.revoked_at) : null,
+  };
+}
+
+export function getPortfolioSnapshot(
+  accountId: string,
+  env: BrokerEnvironment
+): PortfolioSnapshot | null {
+  const row = db
+    .prepare('SELECT * FROM portfolio_snapshots WHERE account_id = ? AND environment = ?')
+    .get(accountId, env) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    accountId: String(row.account_id),
+    environment: String(row.environment) as BrokerEnvironment,
+    currency: String(row.currency),
+    valuationBasis: String(row.valuation_basis) as PortfolioSnapshot['valuationBasis'],
+    dayKey: String(row.day_key),
+    dayStartEquity: Number(row.day_start_equity),
+    dayStartBalance: Number(row.day_start_balance),
+    netExternalCashflow: Number(row.net_external_cashflow),
+    highWatermarkEquity: Number(row.high_watermark_equity),
+    currentEquity: Number(row.current_equity),
+    realizedPnlToday: Number(row.realized_pnl_today),
+    unrealizedPnl: Number(row.unrealized_pnl),
+    feesAndFinancingToday: Number(row.fees_and_financing_today),
+    updatedAt: String(row.updated_at),
+  };
+}
+
+export function appendNotification(params: {
+  environment: BrokerEnvironment | 'SYSTEM';
+  severity: 'INFO' | 'WARNING' | 'CRITICAL';
+  category: string;
+  title: string;
+  message: string;
+  metadata?: Record<string, unknown>;
+}): void {
+  db.prepare(
+    `INSERT INTO notifications (
+      id, environment, severity, category, title, message, metadata_json, read, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`
+  ).run(
+    crypto.randomUUID(),
+    params.environment,
+    params.severity,
+    params.category,
+    params.title,
+    params.message,
+    JSON.stringify(params.metadata ?? {}),
+    new Date().toISOString()
+  );
 }
 
 export function appendAuditEvent(

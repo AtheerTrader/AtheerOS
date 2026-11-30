@@ -1,6 +1,13 @@
 import crypto from 'node:crypto';
-import { appendAuditEvent, db, getRiskPolicy } from './db.ts';
+import {
+  appendAuditEvent,
+  appendNotification,
+  db,
+  getActiveLiveAuthorization,
+  getRiskPolicy,
+} from './db.ts';
 import { capitalAdapter } from './capitalAdapter.ts';
+import { upsertPortfolioSnapshot } from './riskEngine.ts';
 import type { BrokerEnvironment, EmergencyStopLevel, OrderStatus } from './types.ts';
 
 export async function executeApprovedOrder(params: {
@@ -61,14 +68,53 @@ export async function executeApprovedOrder(params: {
   }
 
   const env = String(intent.environment) as BrokerEnvironment;
-  const policy = getRiskPolicy();
+  const accountId = String(intent.account_id);
+  const epic = String(intent.epic);
+  const policy = getRiskPolicy(env);
+
+  if (Number(assessment.config_version ?? 1) !== policy.configVersion) {
+    throw new Error(
+      `Risk policy updated (assessment v${assessment.config_version ?? 1} vs active v${policy.configVersion}). Re-evaluate risk before execution.`
+    );
+  }
   if (policy.emergencyStopLevel >= 2) {
     throw new Error(
       `Execution blocked by Emergency Stop Level ${policy.emergencyStopLevel}.`
     );
   }
-  if (env === 'LIVE' && (!policy.allowLiveExecution || !policy.liveAuthorizedByOwner)) {
-    throw new Error('Live execution is disabled without explicit owner authorization.');
+  if (env === 'LIVE') {
+    const activeLiveAuth = getActiveLiveAuthorization();
+    const bindingMatches =
+      Boolean(activeLiveAuth) &&
+      activeLiveAuth!.brokerAccountId === accountId &&
+      activeLiveAuth!.configVersion === policy.configVersion &&
+      activeLiveAuth!.policyVersion === policy.version;
+    if (!policy.allowLiveExecution || !policy.liveAuthorizedByOwner || !bindingMatches) {
+      throw new Error(
+        'Live execution is disabled or requires explicit Owner Live Authorization for the current account and policy version.'
+      );
+    }
+  }
+
+  // Enforce unresolved order & unknown position exposure lock right before broker submission
+  const unresolvedOrders = db
+    .prepare(
+      `SELECT COUNT(*) AS cnt FROM orders
+       WHERE account_id = ? AND environment = ? AND epic = ?
+       AND status IN ('SUBMISSION_PENDING', 'SUBMITTED', 'SUBMISSION_UNKNOWN', 'RECONCILING')`
+    )
+    .get(accountId, env, epic) as { cnt: number };
+  const unknownPositions = db
+    .prepare(
+      `SELECT COUNT(*) AS cnt FROM positions
+       WHERE account_id = ? AND environment = ? AND epic = ?
+       AND status IN ('OPENING_UNKNOWN', 'MODIFY_UNKNOWN', 'CLOSE_UNKNOWN', 'MANUAL_REVIEW')`
+    )
+    .get(accountId, env, epic) as { cnt: number };
+  if (Number(unresolvedOrders?.cnt ?? 0) + Number(unknownPositions?.cnt ?? 0) > 0) {
+    throw new Error(
+      `UNRESOLVED_ORDER_EXPOSURE: Unresolved order or unknown position exists on ${epic}. Run reconciliation first.`
+    );
   }
 
   const orderId = crypto.randomUUID();
@@ -78,16 +124,16 @@ export async function executeApprovedOrder(params: {
     `INSERT INTO orders (
       id, client_order_id, trading_intent_id, risk_assessment_id, account_id,
       environment, epic, side, order_type, quantity, requested_price,
-      stop_loss, take_profit, status, submitted_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      stop_loss, take_profit, status, policy_version, config_version, submitted_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     orderId,
     params.clientOrderId,
     params.tradingIntentId,
     params.riskAssessmentId,
-    String(intent.account_id),
+    accountId,
     env,
-    String(intent.epic),
+    epic,
     String(intent.side),
     String(intent.order_type),
     String(intent.requested_size),
@@ -95,6 +141,8 @@ export async function executeApprovedOrder(params: {
     String(intent.stop_loss),
     intent.take_profit ? String(intent.take_profit) : null,
     'SUBMISSION_PENDING',
+    String(assessment.policy_version),
+    Number(assessment.config_version ?? policy.configVersion),
     now,
     now
   );
@@ -300,6 +348,21 @@ export async function reconcilePositions(
     }
   }
 
+  // Refresh portfolio snapshot from latest synced trading account telemetry
+  const accountRow = db
+    .prepare('SELECT * FROM trading_accounts WHERE broker_account_id = ? AND environment = ?')
+    .get(accountId, env) as Record<string, unknown> | undefined;
+  if (accountRow) {
+    upsertPortfolioSnapshot({
+      accountId,
+      environment: env,
+      currency: String(accountRow.currency || 'USD'),
+      equity: Number(accountRow.equity ?? 0),
+      balance: Number(accountRow.balance ?? 0),
+      unrealizedPnl: Number(accountRow.profit_loss ?? 0),
+    });
+  }
+
   appendAuditEvent({
     actor: 'RECONCILIATION',
     action: 'BROKER_POSITIONS_RECONCILED',
@@ -326,18 +389,38 @@ export async function activateEmergencyStop(
   env: BrokerEnvironment
 ): Promise<{ level: EmergencyStopLevel; actionsExecuted: string[] }> {
   const now = new Date().toISOString();
+  const policy = getRiskPolicy(env);
   db.prepare(
-    `UPDATE risk_policies SET emergency_stop_level = ?, updated_at = ? WHERE id = 'default-policy'`
-  ).run(level, now);
+    `UPDATE risk_policies SET emergency_stop_level = ?, updated_at = ? WHERE environment = ?`
+  ).run(level, now, env);
 
-  const actionsExecuted: string[] = [`Emergency stop level set to ${level}`];
+  const actionsExecuted: string[] = [`${env} emergency stop level set to ${level}`];
 
   if (level >= 1) {
     db.prepare(`UPDATE strategies SET enabled = 0, updated_at = ?`).run(now);
     actionsExecuted.push('All automated strategies paused.');
   }
 
-  if (level >= 4 && capitalAdapter.getDiagnostics().connected) {
+  const diag = capitalAdapter.getDiagnostics();
+  if (level >= 3 && diag.connected && diag.environment === env) {
+    try {
+      const workingOrders = await capitalAdapter.getWorkingOrders(env);
+      for (const wo of workingOrders) {
+        const orderData = (wo.workingOrderData ?? wo) as Record<string, unknown>;
+        const dealId = orderData.dealId ? String(orderData.dealId) : null;
+        if (dealId) {
+          await capitalAdapter.cancelWorkingOrder(env, dealId);
+          actionsExecuted.push(`Cancelled working order ${dealId}`);
+        }
+      }
+    } catch (err) {
+      actionsExecuted.push(
+        `Working order cancellation warning: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+  }
+
+  if (level >= 4 && diag.connected && diag.environment === env) {
     try {
       const positions = await capitalAdapter.getPositions(env);
       for (const p of positions) {
@@ -351,11 +434,20 @@ export async function activateEmergencyStop(
     }
   }
 
+  appendNotification({
+    environment: env,
+    severity: level >= 2 ? 'CRITICAL' : 'INFO',
+    category: 'EMERGENCY_STOP',
+    title: `Emergency Stop Level ${level} (${env})`,
+    message: `${reason} — ${actionsExecuted.join(' ')}`,
+    metadata: { level, reason, actionsExecuted },
+  });
+
   appendAuditEvent({
     actor: 'OWNER',
     action: 'EMERGENCY_STOP_ACTIVATED',
     entityType: 'RISK_POLICY',
-    entityId: 'default-policy',
+    entityId: policy.id,
     environment: env,
     correlationId: crypto.randomUUID(),
     result: 'INFO',

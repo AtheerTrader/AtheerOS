@@ -821,6 +821,17 @@ class CapitalComAdapter {
     });
   }
 
+  public async cancelWorkingOrder(env: BrokerEnvironment, dealId: string) {
+    return this.enqueueExecution(async () => {
+      const { data } = await this.capitalFetch<{ dealReference: string }>(
+        env,
+        `/api/v1/workingorders/${encodeURIComponent(dealId)}`,
+        { method: 'DELETE' }
+      );
+      return data;
+    });
+  }
+
   public async getClientSentiment(env: BrokerEnvironment, marketIds: string[]) {
     const { data } = await this.capitalFetch<{
       clientSentiments: Array<{

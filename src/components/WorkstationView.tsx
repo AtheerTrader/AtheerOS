@@ -276,12 +276,16 @@ export const WorkstationView: React.FC<WorkstationViewProps> = ({
         </div>
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">Risk Budget / Trade</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+            Allocated Capital & Risk
+          </div>
           <div className="text-xl font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100">
-            {state.policy.maxRiskPerTradePct.toFixed(2)}%
+            {state.policy.baseCurrency
+              ? `${state.policy.baseCurrency} ${state.policy.allocatedCapital.toLocaleString()} · ${state.policy.maxRiskPerTradePct.toFixed(1)}%`
+              : `${state.policy.allocatedCapital} (Currency Unset)`}
           </div>
           <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono tabular-nums">
-            Min RR {state.policy.minRewardRiskRatio.toFixed(1)} · Max {state.policy.maxConcurrentPositions} pos
+            Eff. Lev 1:{state.effectiveProfile?.effectiveLeverageCeiling ?? state.policy.maxPermittedLeverage} · v{state.policy.configVersion}
           </div>
         </div>
 
@@ -611,10 +615,10 @@ export const WorkstationView: React.FC<WorkstationViewProps> = ({
                     ) : (
                       <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                     )}
-                    Risk Decision: {assessment.decision}
+                    Risk Decision: {assessment.decision} (v{assessment.configVersion})
                   </span>
                   <span className="font-mono tabular-nums">
-                    Max Size: {assessment.recommendedMaxSize}
+                    Max: {assessment.recommendedMaxSize} · 1:{assessment.effectiveLeverageCeiling}
                   </span>
                 </div>
                 <div className="space-y-1 max-h-36 overflow-y-auto">

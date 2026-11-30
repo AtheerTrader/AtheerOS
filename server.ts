@@ -9,7 +9,10 @@ import {
   appendAuditEvent,
   db,
   getActiveEnvironment,
+  getActiveLiveAuthorization,
+  getPortfolioSnapshot,
   getRiskPolicy,
+  getRiskScopeOverrides,
   initDatabase,
   setActiveEnvironment,
 } from './src/server/db.ts';
@@ -22,7 +25,19 @@ import {
   verifySessionToken,
 } from './src/server/auth.ts';
 import { capitalAdapter } from './src/server/capitalAdapter.ts';
-import { evaluateTradingIntent } from './src/server/riskEngine.ts';
+import {
+  compareRiskPolicyVersions,
+  confirmRiskPolicyProposal,
+  evaluateTradingIntent,
+  getRiskConfigAuditTrail,
+  getRiskPolicyVersions,
+  proposeRestoreRiskPolicyVersion,
+  proposeRiskPolicyChange,
+  resolveEffectiveRiskProfile,
+  setLiveTradingAuthorization,
+  upsertPortfolioSnapshot,
+  upsertRiskScopeOverride,
+} from './src/server/riskEngine.ts';
 import {
   activateEmergencyStop,
   executeApprovedOrder,
@@ -127,12 +142,19 @@ app.post('/api/v1/auth/login', (req, res) => {
 // Protected Workstation State
 app.get('/api/v1/state', requireOwnerAuth, (_req, res) => {
   const env = getActiveEnvironment();
-  const policy = getRiskPolicy();
+  const policy = getRiskPolicy(env);
+  const policies = {
+    DEMO: getRiskPolicy('DEMO'),
+    LIVE: getRiskPolicy('LIVE'),
+  };
   const diagnostics = capitalAdapter.getDiagnostics();
 
   const accounts = db
     .prepare('SELECT * FROM trading_accounts WHERE environment = ? ORDER BY preferred DESC')
     .all(env);
+  const allAccounts = db
+    .prepare('SELECT * FROM trading_accounts ORDER BY environment ASC, preferred DESC')
+    .all();
   const instruments = db
     .prepare('SELECT * FROM instruments ORDER BY subscribed DESC, symbol ASC')
     .all();
@@ -157,13 +179,76 @@ app.get('/api/v1/state', requireOwnerAuth, (_req, res) => {
     .prepare('SELECT * FROM ai_analyses WHERE environment = ? ORDER BY created_at DESC LIMIT 15')
     .all(env);
   const connections = db.prepare('SELECT * FROM broker_connections').all();
+  const pendingProposalRows = db
+    .prepare(
+      `SELECT * FROM risk_policy_proposals WHERE status = 'PENDING_CONFIRMATION' ORDER BY created_at DESC LIMIT 20`
+    )
+    .all() as Array<Record<string, unknown>>;
+  const pendingProposals = pendingProposalRows.map((r) => ({
+    id: String(r.id),
+    environment: String(r.environment) as BrokerEnvironment,
+    baseConfigVersion: Number(r.base_config_version),
+    proposedPolicy: JSON.parse(String(r.proposed_json)),
+    impact: JSON.parse(String(r.impact_json)),
+    reason: String(r.reason),
+    status: String(r.status),
+    sourceVersionId: r.source_version_id ? String(r.source_version_id) : null,
+    createdAt: String(r.created_at),
+    confirmedAt: r.confirmed_at ? String(r.confirmed_at) : null,
+  }));
+
+  const portfolioSnapshotRows = db
+    .prepare('SELECT * FROM portfolio_snapshots WHERE environment = ? ORDER BY updated_at DESC')
+    .all(env) as Array<Record<string, unknown>>;
+  const portfolioSnapshots = portfolioSnapshotRows.map((r) => ({
+    id: String(r.id),
+    accountId: String(r.account_id),
+    environment: String(r.environment) as BrokerEnvironment,
+    currency: String(r.currency),
+    valuationBasis: String(r.valuation_basis),
+    dayKey: String(r.day_key),
+    dayStartEquity: Number(r.day_start_equity),
+    dayStartBalance: Number(r.day_start_balance),
+    netExternalCashflow: Number(r.net_external_cashflow),
+    highWatermarkEquity: Number(r.high_watermark_equity),
+    currentEquity: Number(r.current_equity),
+    realizedPnlToday: Number(r.realized_pnl_today),
+    unrealizedPnl: Number(r.unrealized_pnl),
+    feesAndFinancingToday: Number(r.fees_and_financing_today),
+    updatedAt: String(r.updated_at),
+  }));
+
+  const notifications = db
+    .prepare(
+      `SELECT * FROM notifications WHERE environment IN (?, 'SYSTEM') ORDER BY created_at DESC LIMIT 30`
+    )
+    .all(env);
 
   res.json({
     environment: env,
     diagnostics,
     policy,
+    policies,
+    effectiveProfile: resolveEffectiveRiskProfile(env),
+    policyVersions: {
+      DEMO: getRiskPolicyVersions('DEMO'),
+      LIVE: getRiskPolicyVersions('LIVE'),
+    },
+    configAuditTrail: {
+      DEMO: getRiskConfigAuditTrail('DEMO'),
+      LIVE: getRiskConfigAuditTrail('LIVE'),
+    },
+    pendingProposals,
+    scopeOverrides: {
+      DEMO: getRiskScopeOverrides('DEMO'),
+      LIVE: getRiskScopeOverrides('LIVE'),
+    },
+    activeLiveAuthorization: getActiveLiveAuthorization(),
+    portfolioSnapshots,
+    notifications,
     connections,
     accounts,
+    allAccounts,
     instruments,
     quotes: capitalAdapter.getAllQuotes(),
     strategies: (strategies as Array<Record<string, unknown>>).map((s) => ({
@@ -186,6 +271,18 @@ app.get('/api/v1/state', requireOwnerAuth, (_req, res) => {
   });
 });
 
+function isLiveAuthorizationActiveForPolicy(): boolean {
+  const livePolicy = getRiskPolicy('LIVE');
+  const activeAuth = getActiveLiveAuthorization();
+  return (
+    livePolicy.allowLiveExecution &&
+    livePolicy.liveAuthorizedByOwner &&
+    Boolean(activeAuth) &&
+    activeAuth!.configVersion === livePolicy.configVersion &&
+    activeAuth!.policyVersion === livePolicy.version
+  );
+}
+
 // Broker & Environment Endpoints
 app.post('/api/v1/broker/environment', requireOwnerAuth, async (req, res) => {
   const parsed = z.object({ environment: z.enum(['DEMO', 'LIVE']) }).safeParse(req.body);
@@ -194,11 +291,10 @@ app.post('/api/v1/broker/environment', requireOwnerAuth, async (req, res) => {
     return;
   }
   const targetEnv = parsed.data.environment;
-  const policy = getRiskPolicy();
-  if (targetEnv === 'LIVE' && (!policy.allowLiveExecution || !policy.liveAuthorizedByOwner)) {
+  if (targetEnv === 'LIVE' && !isLiveAuthorizationActiveForPolicy()) {
     res.status(403).json({
       error: 'LIVE_NOT_AUTHORIZED',
-      message: 'Live environment cannot be activated until explicit Owner Live Authorization is completed in the Risk Center.',
+      message: 'Live environment cannot be activated until explicit bound Owner Live Authorization is completed in the Risk Center.',
     });
     return;
   }
@@ -233,8 +329,7 @@ app.post('/api/v1/broker/connect', requireOwnerAuth, async (req, res) => {
   }
 
   const { environment, apiKey, identifier, password } = parsed.data;
-  const policy = getRiskPolicy();
-  if (environment === 'LIVE' && (!policy.allowLiveExecution || !policy.liveAuthorizedByOwner)) {
+  if (environment === 'LIVE' && !isLiveAuthorizationActiveForPolicy()) {
     res.status(403).json({
       error: 'LIVE_NOT_AUTHORIZED',
       message: 'Live Capital.com connection blocked until owner Live Trading Authorization is granted in Risk Center.',
@@ -246,6 +341,16 @@ app.post('/api/v1/broker/connect', requireOwnerAuth, async (req, res) => {
     const creds =
       apiKey && identifier && password ? { apiKey, identifier, password } : undefined;
     const result = await capitalAdapter.connect(environment, creds);
+    for (const acc of result.accounts) {
+      upsertPortfolioSnapshot({
+        accountId: acc.accountId,
+        environment,
+        currency: acc.currency || 'USD',
+        equity: acc.equity,
+        balance: acc.balance,
+        unrealizedPnl: acc.profitLoss,
+      });
+    }
     if (result.currentAccountId) {
       await reconcilePositions(environment, result.currentAccountId).catch(() => undefined);
     }
@@ -293,6 +398,16 @@ app.post('/api/v1/broker/switch-account', requireOwnerAuth, async (req, res) => 
   try {
     await capitalAdapter.switchAccount(env, parsed.data.accountId);
     const accounts = await capitalAdapter.syncAccounts(env);
+    for (const acc of accounts) {
+      upsertPortfolioSnapshot({
+        accountId: acc.accountId,
+        environment: env,
+        currency: acc.currency || 'USD',
+        equity: acc.equity,
+        balance: acc.balance,
+        unrealizedPnl: acc.profitLoss,
+      });
+    }
     res.json({ accounts, currentAccountId: parsed.data.accountId });
   } catch (err) {
     res.status(502).json({
@@ -455,65 +570,271 @@ app.post('/api/v1/risk/evaluate', requireOwnerAuth, (req, res) => {
   res.json(assessment);
 });
 
-app.put('/api/v1/risk/policy', requireOwnerAuth, (req, res) => {
+const riskPolicyInputSchema = z.object({
+  allocatedCapital: z.number().positive().max(1_000_000_000),
+  baseCurrency: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{3}$/, 'Base currency must be an explicit 3-letter ISO code (e.g., USD, EUR, GBP).')
+    .transform((s) => s.toUpperCase()),
+  maxPermittedLeverage: z.number().int().min(1).max(500),
+  maxRiskPerTradePct: z.number().min(0.1).max(5.0),
+  maxDailyLossPct: z.number().min(0.5).max(50.0),
+  maxDrawdownPct: z.number().min(1.0).max(50.0),
+  maxMarginUtilizationPct: z.number().min(5.0).max(85.0),
+  maxInstrumentExposurePct: z.number().min(1.0).max(2000.0),
+  maxConcurrentPositions: z.number().int().min(1).max(50),
+  minRewardRiskRatio: z.number().min(1.0).max(10.0),
+  maxSpreadPct: z.number().min(0.01).max(5.0),
+  maxDataAgeMs: z.number().int().min(1000).max(120000),
+  dailyLossBasis: z.enum(['START_OF_DAY_EQUITY', 'ALLOCATED_CAPITAL']).default('START_OF_DAY_EQUITY'),
+  dailyResetTimezone: z
+    .string()
+    .min(1)
+    .max(64)
+    .default('UTC')
+    .refine((tz) => {
+      try {
+        Intl.DateTimeFormat(undefined, { timeZone: tz });
+        return true;
+      } catch {
+        return false;
+      }
+    }, 'Invalid IANA timezone identifier.'),
+  dailyResetHour: z.number().int().min(0).max(23).default(0),
+  drawdownScope: z.enum(['ACCOUNT_WIDE', 'STRATEGY_GROUP']).default('ACCOUNT_WIDE'),
+  breachAction: z
+    .enum([
+      'BLOCK_NEW_ORDERS',
+      'REDUCE_EXPOSURE',
+      'CLOSE_POSITIONS',
+      'ACTIVATE_EMERGENCY_STOP',
+    ])
+    .default('BLOCK_NEW_ORDERS'),
+  policyReviewRequired: z.boolean().default(true),
+});
+
+app.post('/api/v1/risk/policy/propose', requireOwnerAuth, (req, res) => {
+  const schema = z.object({
+    environment: z.enum(['DEMO', 'LIVE']).optional(),
+    reason: z.string().min(3).max(240).default('Owner risk policy adjustment'),
+    policy: riskPolicyInputSchema,
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: parsed.error.issues[0]?.message || 'Invalid risk policy parameters.',
+    });
+    return;
+  }
+
+  const targetEnv = parsed.data.environment ?? getActiveEnvironment();
+  const proposal = proposeRiskPolicyChange({
+    environment: targetEnv,
+    proposed: parsed.data.policy,
+    reason: parsed.data.reason,
+  });
+  res.json(proposal);
+});
+
+app.post('/api/v1/risk/policy/confirm', requireOwnerAuth, (req, res) => {
   const parsed = z
     .object({
-      maxRiskPerTradePct: z.number().min(0.1).max(5.0),
-      maxDailyLossPct: z.number().min(0.5).max(15.0),
-      maxDrawdownPct: z.number().min(1.0).max(30.0),
-      maxMarginUtilizationPct: z.number().min(5.0).max(85.0),
-      maxInstrumentExposurePct: z.number().min(5.0).max(50.0),
-      maxConcurrentPositions: z.number().int().min(1).max(20),
-      minRewardRiskRatio: z.number().min(1.0).max(10.0),
-      maxSpreadPct: z.number().min(0.01).max(2.0),
-      maxDataAgeMs: z.number().int().min(1000).max(120000),
+      proposalId: z.string().uuid(),
+      confirmationNotes: z.string().max(240).optional(),
     })
     .safeParse(req.body);
 
   if (!parsed.success) {
-    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid risk policy bounds.' });
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Valid proposalId UUID required.' });
     return;
   }
 
-  const p = parsed.data;
-  const now = new Date().toISOString();
-  db.prepare(
-    `UPDATE risk_policies SET
-      max_risk_per_trade_pct = ?, max_daily_loss_pct = ?, max_drawdown_pct = ?,
-      max_margin_utilization_pct = ?, max_instrument_exposure_pct = ?,
-      max_concurrent_positions = ?, min_reward_risk_ratio = ?, max_spread_pct = ?,
-      max_data_age_ms = ?, updated_at = ?
-    WHERE id = 'default-policy'`
-  ).run(
-    p.maxRiskPerTradePct,
-    p.maxDailyLossPct,
-    p.maxDrawdownPct,
-    p.maxMarginUtilizationPct,
-    p.maxInstrumentExposurePct,
-    p.maxConcurrentPositions,
-    p.minRewardRiskRatio,
-    p.maxSpreadPct,
-    p.maxDataAgeMs,
-    now
-  );
+  try {
+    const result = confirmRiskPolicyProposal({
+      proposalId: parsed.data.proposalId,
+      actor: 'OWNER',
+      confirmationNotes: parsed.data.confirmationNotes,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({
+      error: 'PROPOSAL_CONFIRMATION_FAILED',
+      message: err instanceof Error ? err.message : 'Unable to confirm policy proposal.',
+    });
+  }
+});
 
-  appendAuditEvent({
-    actor: 'OWNER',
-    action: 'RISK_POLICY_UPDATED',
-    entityType: 'RISK_POLICY',
-    entityId: 'default-policy',
-    environment: getActiveEnvironment(),
-    correlationId: crypto.randomUUID(),
-    result: 'SUCCESS',
-    metadata: p,
+app.post('/api/v1/risk/policy/cancel', requireOwnerAuth, (req, res) => {
+  const parsed = z.object({ proposalId: z.string().uuid() }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Valid proposalId required.' });
+    return;
+  }
+  const info = db
+    .prepare(
+      `UPDATE risk_policy_proposals SET status = 'CANCELLED' WHERE id = ? AND status = 'PENDING_CONFIRMATION'`
+    )
+    .run(parsed.data.proposalId);
+  if (info.changes === 0) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Pending proposal not found.' });
+    return;
+  }
+  res.json({ cancelled: true, proposalId: parsed.data.proposalId });
+});
+
+app.put('/api/v1/risk/policy', requireOwnerAuth, (req, res) => {
+  const bodySchema = riskPolicyInputSchema.extend({
+    environment: z.enum(['DEMO', 'LIVE']).optional(),
+    reason: z.string().min(3).max(240).optional(),
+    explicitConfirmation: z.boolean().optional(),
+  });
+  const parsed = bodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: parsed.error.issues[0]?.message || 'Invalid risk policy bounds.',
+    });
+    return;
+  }
+
+  const targetEnv = parsed.data.environment ?? getActiveEnvironment();
+  const current = getRiskPolicy(targetEnv);
+  const { environment: _e, reason, explicitConfirmation, ...policyInput } = parsed.data;
+
+  const proposal = proposeRiskPolicyChange({
+    environment: targetEnv,
+    proposed: policyInput,
+    reason: reason || 'Owner policy configuration update',
   });
 
-  res.json(getRiskPolicy());
+  if (current.policyReviewRequired && !explicitConfirmation) {
+    res.status(409).json({
+      error: 'REVIEW_CONFIRMATION_REQUIRED',
+      message:
+        'Risk Policy Review is required. Inspect impact assessment and confirm via /api/v1/risk/policy/confirm or set explicitConfirmation=true.',
+      proposal,
+    });
+    return;
+  }
+
+  const confirmed = confirmRiskPolicyProposal({
+    proposalId: proposal.id,
+    actor: 'OWNER',
+    confirmationNotes: reason || 'Explicitly confirmed by owner',
+  });
+  res.json(confirmed);
+});
+
+app.get('/api/v1/risk/effective', requireOwnerAuth, (req, res) => {
+  const env = (req.query.environment === 'LIVE' ? 'LIVE' : req.query.environment === 'DEMO' ? 'DEMO' : getActiveEnvironment()) as BrokerEnvironment;
+  const epic = req.query.epic ? String(req.query.epic) : null;
+  const strategyId = req.query.strategyId ? String(req.query.strategyId) : null;
+  res.json(resolveEffectiveRiskProfile(env, epic, strategyId));
+});
+
+app.get('/api/v1/risk/versions', requireOwnerAuth, (req, res) => {
+  const env = (req.query.environment === 'LIVE' ? 'LIVE' : req.query.environment === 'DEMO' ? 'DEMO' : getActiveEnvironment()) as BrokerEnvironment;
+  res.json({
+    environment: env,
+    versions: getRiskPolicyVersions(env),
+    auditTrail: getRiskConfigAuditTrail(env),
+  });
+});
+
+app.get('/api/v1/risk/versions/compare', requireOwnerAuth, (req, res) => {
+  const fromVersionId = String(req.query.fromVersionId || '');
+  const toVersionId = String(req.query.toVersionId || '');
+  if (!fromVersionId || !toVersionId) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: 'fromVersionId and toVersionId are required.',
+    });
+    return;
+  }
+  try {
+    const diffs = compareRiskPolicyVersions(fromVersionId, toVersionId);
+    res.json({ fromVersionId, toVersionId, diffs });
+  } catch (err) {
+    res.status(404).json({
+      error: 'VERSION_NOT_FOUND',
+      message: err instanceof Error ? err.message : 'Version comparison failed.',
+    });
+  }
+});
+
+app.post('/api/v1/risk/versions/:versionId/restore', requireOwnerAuth, (req, res) => {
+  const parsed = z
+    .object({ reason: z.string().min(3).max(240).optional() })
+    .safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid restore payload.' });
+    return;
+  }
+  try {
+    const proposal = proposeRestoreRiskPolicyVersion({
+      versionId: req.params.versionId,
+      reason: parsed.data.reason,
+    });
+    res.json(proposal);
+  } catch (err) {
+    res.status(400).json({
+      error: 'RESTORE_PROPOSAL_FAILED',
+      message: err instanceof Error ? err.message : 'Cannot restore policy version.',
+    });
+  }
+});
+
+app.put('/api/v1/risk/overrides', requireOwnerAuth, (req, res) => {
+  const parsed = z
+    .object({
+      environment: z.enum(['DEMO', 'LIVE']).default('DEMO'),
+      scopeType: z.enum(['INSTRUMENT', 'STRATEGY']),
+      scopeKey: z.string().min(1).max(64),
+      maxRiskPerTradePct: z.number().min(0.1).max(5.0).nullable(),
+      maxLeverage: z.number().int().min(1).max(500).nullable(),
+      maxExposurePct: z.number().min(1.0).max(2000.0).nullable(),
+      maxDrawdownPct: z.number().min(1.0).max(50.0).nullable(),
+      enabled: z.boolean(),
+    })
+    .safeParse(req.body);
+
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'VALIDATION_ERROR',
+      message: parsed.error.issues[0]?.message || 'Invalid scope override parameters.',
+    });
+    return;
+  }
+
+  const saved = upsertRiskScopeOverride(parsed.data);
+  res.json(saved);
+});
+
+app.delete('/api/v1/risk/overrides/:id', requireOwnerAuth, (req, res) => {
+  const info = db.prepare('DELETE FROM risk_scope_overrides WHERE id = ?').run(req.params.id);
+  if (info.changes === 0) {
+    res.status(404).json({ error: 'NOT_FOUND', message: 'Override not found.' });
+    return;
+  }
+  appendAuditEvent({
+    actor: 'OWNER',
+    action: 'RISK_SCOPE_OVERRIDE_DELETED',
+    entityType: 'RISK_SCOPE_OVERRIDE',
+    entityId: req.params.id,
+    environment: getActiveEnvironment(),
+    correlationId: crypto.randomUUID(),
+    result: 'INFO',
+    metadata: {},
+  });
+  res.json({ deleted: true, id: req.params.id });
 });
 
 app.post('/api/v1/risk/emergency-stop', requireOwnerAuth, async (req, res) => {
   const parsed = z
     .object({
+      environment: z.enum(['DEMO', 'LIVE']).optional(),
       level: z.number().int().min(0).max(5),
       reason: z.string().min(1).max(240),
     })
@@ -524,13 +845,13 @@ app.post('/api/v1/risk/emergency-stop', requireOwnerAuth, async (req, res) => {
     return;
   }
 
-  const env = getActiveEnvironment();
+  const env = parsed.data.environment ?? getActiveEnvironment();
   const result = await activateEmergencyStop(
     parsed.data.level as EmergencyStopLevel,
     parsed.data.reason,
     env
   );
-  res.json({ ...result, policy: getRiskPolicy() });
+  res.json({ ...result, policy: getRiskPolicy(env) });
 });
 
 app.post('/api/v1/risk/authorize-live', requireOwnerAuth, (req, res) => {
@@ -538,6 +859,7 @@ app.post('/api/v1/risk/authorize-live', requireOwnerAuth, (req, res) => {
     .object({
       authorize: z.boolean(),
       confirmationPhrase: z.string().optional(),
+      brokerAccountId: z.string().optional(),
     })
     .safeParse(req.body);
 
@@ -546,33 +868,25 @@ app.post('/api/v1/risk/authorize-live', requireOwnerAuth, (req, res) => {
     return;
   }
 
-  if (parsed.data.authorize) {
-    if (parsed.data.confirmationPhrase !== 'AUTHORIZE LIVE CAPITAL') {
-      res.status(400).json({
-        error: 'CONFIRMATION_REQUIRED',
-        message: 'Type exact confirmation phrase: AUTHORIZE LIVE CAPITAL',
-      });
-      return;
-    }
+  try {
+    const result = setLiveTradingAuthorization({
+      authorize: parsed.data.authorize,
+      confirmationPhrase: parsed.data.confirmationPhrase,
+      brokerAccountId: parsed.data.brokerAccountId,
+      actor: 'OWNER',
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({
+      error: 'LIVE_AUTHORIZATION_FAILED',
+      message: err instanceof Error ? err.message : 'Live trading authorization failed.',
+    });
   }
+});
 
-  const val = parsed.data.authorize ? 1 : 0;
-  db.prepare(
-    `UPDATE risk_policies SET allow_live_execution = ?, live_authorized_by_owner = ?, updated_at = ? WHERE id = 'default-policy'`
-  ).run(val, val, new Date().toISOString());
-
-  appendAuditEvent({
-    actor: 'OWNER',
-    action: parsed.data.authorize ? 'LIVE_TRADING_AUTHORIZED' : 'LIVE_TRADING_REVOKED',
-    entityType: 'RISK_POLICY',
-    entityId: 'default-policy',
-    environment: 'SYSTEM',
-    correlationId: crypto.randomUUID(),
-    result: 'INFO',
-    metadata: { authorized: parsed.data.authorize },
-  });
-
-  res.json(getRiskPolicy());
+app.post('/api/v1/notifications/:id/read', requireOwnerAuth, (req, res) => {
+  db.prepare('UPDATE notifications SET read = 1 WHERE id = ?').run(req.params.id);
+  res.json({ read: true, id: req.params.id });
 });
 
 // Unified Order Execution Gateway
@@ -861,6 +1175,20 @@ app.post('/api/v1/ai/analyze', requireOwnerAuth, async (req, res) => {
       .prepare('SELECT symbol FROM instruments WHERE broker_epic = ?')
       .get(parsed.data.epic) as { symbol: string } | undefined;
 
+    const accRow = db
+      .prepare('SELECT broker_account_id FROM trading_accounts WHERE environment = ? ORDER BY preferred DESC LIMIT 1')
+      .get(env) as { broker_account_id: string } | undefined;
+    const snap = accRow ? getPortfolioSnapshot(accRow.broker_account_id, env) : null;
+    const dailyLossPct =
+      snap && snap.dayStartEquity > 0
+        ? Math.max(
+            0,
+            ((snap.dayStartEquity + snap.netExternalCashflow - snap.currentEquity) /
+              snap.dayStartEquity) *
+              100
+          )
+        : 0;
+
     const report = await generateMarketContextAnalysis({
       epic: parsed.data.epic,
       symbol: instRow?.symbol || parsed.data.epic,
@@ -869,7 +1197,7 @@ app.post('/api/v1/ai/analyze', requireOwnerAuth, async (req, res) => {
       spreadPct,
       regimeSnapshot,
       openPositionsCount: Number(openPosRow?.cnt ?? 0),
-      dailyLossPct: 0,
+      dailyLossPct: Number(dailyLossPct.toFixed(2)),
     });
 
     res.json({ report, regimeSnapshot });
