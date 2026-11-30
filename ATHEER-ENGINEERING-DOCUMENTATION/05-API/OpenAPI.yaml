@@ -1,44 +1,221 @@
 openapi: 3.1.0
 info:
   title: ATHEER Trading Pro Internal API
-  version: 1.0.0
-  description: Owner-authenticated API gateway isolating browser clients from Capital.com credentials.
+  version: 2.0.0
+  description: Owner-authenticated internal REST API isolating browser workstations from Capital.com credentials and enforcing centralized Risk Engine authorization.
 servers:
   - url: /api/v1
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: HMAC-SHA256
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string }
+        message: { type: string }
+    RiskEvaluationRequest:
+      type: object
+      required: [accountId, epic, side, requestedSize, stopLoss]
+      properties:
+        accountId: { type: string }
+        epic: { type: string }
+        strategyId: { type: [string, 'null'] }
+        source: { type: string, enum: [MANUAL, STRATEGY, AI_ASSISTED], default: MANUAL }
+        side: { type: string, enum: [BUY, SELL] }
+        orderType: { type: string, enum: [MARKET, LIMIT, STOP], default: MARKET }
+        requestedSize: { type: number, exclusiveMinimum: 0 }
+        entryPrice: { type: number, exclusiveMinimum: 0 }
+        stopLoss: { type: number, exclusiveMinimum: 0 }
+        takeProfit: { type: number, exclusiveMinimum: 0 }
+    OrderExecuteRequest:
+      type: object
+      required: [tradingIntentId, riskAssessmentId, idempotencyKey]
+      properties:
+        tradingIntentId: { type: string, format: uuid }
+        riskAssessmentId: { type: string, format: uuid }
+        idempotencyKey: { type: string, format: uuid }
 paths:
   /system/health:
     get:
-      summary: Service health check
+      security: []
+      summary: Service liveness and active broker environment
       responses:
-        '200':
-          description: Service operational
+        '200': { description: Operational }
+  /auth/status:
+    get:
+      security: []
+      summary: Check owner passcode bootstrap status
+      responses:
+        '200': { description: Bootstrap status }
+  /auth/claim:
+    post:
+      security: []
+      summary: One-time first-run owner passcode setup
+      responses:
+        '200': { description: Bearer token issued }
+        '409': { description: Already configured }
   /auth/login:
     post:
-      summary: Authenticate owner passcode and issue Bearer token
+      security: []
+      summary: Verify owner passcode and issue HMAC-SHA256 Bearer token
       responses:
-        '200':
-          description: Session token issued
+        '200': { description: Bearer token issued }
+        '401': { description: Invalid credentials }
+  /state:
+    get:
+      summary: Fetch unified workstation state for active environment
+      responses:
+        '200': { description: Full workstation snapshot }
+  /broker/environment:
+    post:
+      summary: Switch isolated DEMO/LIVE environment (LIVE owner-gated)
+      responses:
+        '200': { description: Environment updated }
+        '403': { description: LIVE_NOT_AUTHORIZED }
   /broker/connect:
     post:
       summary: Authenticate server-side Capital.com Demo or Live session
       responses:
-        '200':
-          description: Broker session established
+        '200': { description: Connected and accounts synced }
+        '403': { description: LIVE_NOT_AUTHORIZED }
+        '502': { description: BROKER_CONNECTION_FAILED }
+  /broker/disconnect:
+    post:
+      summary: Close active Capital.com REST & WebSocket session
+      responses:
+        '200': { description: Disconnected }
+  /broker/time:
+    post:
+      summary: Retrieve Capital.com server UTC timestamp
+      responses:
+        '200': { description: Server time returned }
+  /broker/switch-account:
+    post:
+      summary: Switch active Capital.com account and reconnect WebSocket
+      responses:
+        '200': { description: Account switched }
+  /markets/search:
+    get:
+      summary: Search Capital.com tradable instruments by keyword
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Matching markets }
+  /instruments/subscribe:
+    post:
+      summary: Subscribe/unsubscribe instrument within 40-Epic WS cap
+      responses:
+        '200': { description: Subscribed Epics updated }
+        '400': { description: SUBSCRIPTION_LIMIT_REACHED }
+  /market-data/candles:
+    get:
+      summary: Fetch historical OHLC candles, indicators, and regime snapshot
+      responses:
+        '200': { description: Candles and indicator arrays }
   /risk/evaluate:
     post:
-      summary: Evaluate trading intent through deterministic fail-closed Risk Engine
+      summary: Evaluate TradingIntent through deterministic fail-closed Risk Engine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RiskEvaluationRequest' }
       responses:
-        '200':
-          description: RiskAssessmentResult returned
+        '200': { description: RiskAssessmentResult returned }
+  /risk/policy:
+    put:
+      summary: Update bounded owner risk policy thresholds
+      responses:
+        '200': { description: Updated RiskPolicy }
+  /risk/emergency-stop:
+    post:
+      summary: Activate Emergency Stop Level 0-5
+      responses:
+        '200': { description: Emergency stop actions executed }
+  /risk/authorize-live:
+    post:
+      summary: Grant or revoke explicit owner Live trading authorization
+      responses:
+        '200': { description: Updated Live authorization state }
+        '400': { description: Confirmation phrase mismatch }
   /orders:
     post:
-      summary: Submit risk-approved, idempotent order to Unified Execution Gateway
+      summary: Submit risk-approved idempotent order to Unified Execution Gateway
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderExecuteRequest' }
       responses:
-        '200':
-          description: Order confirmation status returned
+        '200': { description: Order outcome returned }
+        '403': { description: EXECUTION_BLOCKED }
+  /positions/{dealId}/modify:
+    post:
+      summary: Modify Stop-Loss or Take-Profit levels on Capital.com position
+      parameters:
+        - in: path
+          name: dealId
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Modification reference returned }
+  /positions/{dealId}/close:
+    post:
+      summary: Close open position on Capital.com and reconcile
+      parameters:
+        - in: path
+          name: dealId
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Closure reference returned }
   /reconciliation/run:
     post:
-      summary: Reconcile internal positions against Capital.com broker state
+      summary: Reconcile internal positions & balances with Capital.com
       responses:
-        '200':
-          description: Reconciliation summary
+        '200': { description: Reconciliation report }
+  /strategies/{id}:
+    put:
+      summary: Update strategy configuration, mode, timeframe, or parameters
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Updated strategy }
+  /backtests/run:
+    post:
+      summary: Execute historical simulation on broker or labeled benchmark series
+      responses:
+        '200': { description: Backtest metrics and equity curve }
+  /ai/analyze:
+    post:
+      summary: Run bounded advisory Gemini scenario analysis
+      responses:
+        '200': { description: Structured advisory analysis report }
+  /docs/tree:
+    get:
+      summary: List engineering documentation files
+      responses:
+        '200': { description: Documentation tree }
+  /docs/file:
+    get:
+      summary: Read UTF-8 content of a documentation file
+      responses:
+        '200': { description: File content }
+  /docs/download-zip:
+    get:
+      summary: Download full documentation repository as ZIP archive
+      responses:
+        '200': { description: ZIP binary archive }

@@ -1,61 +1,88 @@
 # Centralized Risk Engine Specification
 
 **Document ID:** ATP-RSK-001  
-**Version:** 1.0.0  
-**Status:** APPROVED  
-**Date:** 2026-11-30  
+**Document Title:** Centralized Fail-Closed Risk Engine & 9-Layer Evaluation Specification  
+**Version:** 2.0.0  
+**Stage:** Stage 2 (Detailed Engineering Specifications)  
+**Status:** SPECIFIED (Core Deterministic Risk Engine `IMPLEMENTED` in `src/server/riskEngine.ts`; Multi-Currency FX & Portfolio Peak Drawdown `SPECIFIED`)  
+**Creation Date:** 2026-11-30  
+**Last Updated Date:** 2026-11-30  
+**Authoring Role:** Financial Risk Systems Architect  
+**Owner:** Project Owner  
+**Source Baseline:** `src/server/riskEngine.ts`, `ADR-008`, `ADR-014`  
+**Related Documents:** `ATP-RSK-MATH-001`, `ATP-RSK-AUTH-001`, `ATP-RSK-EMG-001`, `ATP-EXEC-001`  
+**Dependencies:** `ATP-SRS-001`, `ATP-DBD-001`  
 
-## 1. Fail-Closed Mandate
+### Change History
+| Version | Date | Author | Summary |
+|---|---|---|---|
+| 1.0.0 | 2026-11-30 | Financial Risk Systems Architect | Stage 1 fail-closed pipeline, core formulas, and 5-level Emergency Stop table. |
+| 2.0.0 | 2026-11-30 | Financial Risk Systems Architect | Expanded into 9 risk evaluation layers, Architecture & Sequence Mermaid diagrams, complete fail-closed triggers, and linked mathematical/authorization/emergency volumes. |
 
-The Risk Engine (`src/server/riskEngine.ts`) is an independent, deterministic, mandatory safety boundary. If account state, instrument metadata, or live market quotes are missing or stale, the Risk Engine **fails closed** (`REJECTED`).
+---
 
-## 2. Risk Evaluation Pipeline
+## 1. Authoritative Financial Safety Boundary
+
+`COMP-RISK` (`src/server/riskEngine.ts`) is an **independent, deterministic, fail-closed safety boundary**. Neither the UI, any algorithmic strategy, nor Gemini AI may bypass its evaluation (`ADR-008`). Proposed default thresholds (`maxRiskPerTradePct = 1.0%`, `maxDailyLossPct = 3.0%`, `maxDrawdownPct = 8.0%`) are technical safety defaults only; authoritative Live limits remain `OWNER_DECISION_REQUIRED` (`OD-02`).
+
+## 2. Centralized Risk Engine Architecture Diagram
 
 ```mermaid
-flowchart TD
-    INTENT["Trading Intent (Manual / Strategy / AI-Assisted)"]
-    ESTOP{"Emergency Stop < Level 2?"}
-    LIVE{"Environment == LIVE?"}
-    AUTH{"Owner Live Auth == TRUE?"}
-    DATA{"Broker Connected & Quote Fresh?"}
-    SL{"Stop-Loss Valid & RR >= Min?"}
-    SIZE["Compute R = E * r and Q_allowed"]
-    MARGIN["Check Margin & Concurrent Positions"]
-    APPROVED["APPROVED (60s Expiry Token)"]
-    REJECTED["REJECTED + Immutable Audit Log"]
+flowchart TB
+    IN["Manual / Strategy / AI-Assisted TradingIntentInput"]
+    subgraph LAYERS["9-Layer Fail-Closed Risk Pipeline (evaluateTradingIntent)"]
+        L1["L1: Operational & Emergency Stop Gate (Levels 0-5)"]
+        L2["L2: Broker Environment & Live Owner Auth Gate"]
+        L3["L3: Broker Connectivity & Account Margin Validity"]
+        L4["L4: Instrument Catalog & TRADEABLE Market Status"]
+        L5["L5: Market Data Freshness (<= maxDataAgeMs) & Spread Cap"]
+        L6["L6: Trade-Level Stop-Loss, Min Stop Distance & Min RR"]
+        L7["L7: Mathematical Sizing (R = E*r, Q_allowed)"]
+        L8["L8: Instrument Exposure & Portfolio Margin/Concurrency Cap"]
+        L9["L9: Account Daily Loss, Drawdown & Circuit Breaker"]
+    end
+    DEC{"All Checks Passed?"}
+    APP["APPROVED -> 60s Bound Token + Audit Log"]
+    REJ["REJECTED -> Reasons + recommendedMaxSize + Audit Log"]
 
-    INTENT --> ESTOP
-    ESTOP -- No --> REJECTED
-    ESTOP -- Yes --> LIVE
-    LIVE -- No --> DATA
-    LIVE -- Yes --> AUTH
-    AUTH -- No --> REJECTED
-    AUTH -- Yes --> DATA
-    DATA -- No --> REJECTED
-    DATA -- Yes --> SL
-    SL -- No --> REJECTED
-    SL -- Yes --> SIZE --> MARGIN
-    MARGIN -- Pass --> APPROVED
-    MARGIN -- Fail --> REJECTED
+    IN --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7 --> L8 --> L9 --> DEC
+    DEC -- "Yes" --> APP
+    DEC -- "No" --> REJ
 ```
 
-## 3. Mathematical Position Sizing
+## 3. Risk Evaluation Sequence Diagram
 
-- Maximum monetary risk budget: $R = E \times r$ (where $E$ is account equity, $r$ is `maxRiskPerTradePct / 100`).
-- Stop distance per unit: $D = |Entry - SL|$.
-- Raw position size: $Q_{raw} = R / D$.
-- Broker-aligned allowed quantity: $Q_{allowed} = \lfloor Q_{raw} / \Delta Q \rfloor \times \Delta Q$.
-- Reward-to-risk ratio:
-  - BUY: $RR = (TP - Entry) / (Entry - SL)$
-  - SELL: $RR = (Entry - TP) / (SL - Entry)$
+```mermaid
+sequenceDiagram
+    participant SRC as UI / Strategy Orchestrator
+    participant RISK as Centralized Risk Engine
+    participant MD as Quote Cache
+    participant DB as SQLite / PG Ledger
+    participant EXEC as Execution Gateway
 
-## 4. 5-Level Emergency Stop Architecture
+    SRC->>RISK: evaluateTradingIntent(input)
+    RISK->>DB: INSERT trading_intents (immutable record)
+    RISK->>DB: SELECT risk_policies, trading_accounts, instruments, open positions
+    RISK->>MD: getQuote(epic) -> verify receivedAt age & spreadPct
+    RISK->>RISK: Compute R, Q_allowed, Margin Utilization, Daily Loss
+    RISK->>DB: INSERT risk_assessments (decision, checks_json, expiresAt=+60s)
+    RISK->>DB: INSERT audit_events
+    RISK-->>SRC: RiskAssessmentResult
+    opt decision == APPROVED
+        SRC->>EXEC: POST /api/v1/orders (intentId, assessmentId, idempotencyKey)
+        EXEC->>DB: Verify assessment APPROVED, matching intent, & now <= expiresAt
+    end
+```
 
-| Level | Operational Effect |
-|---|---|
-| Level 0 | Nominal operation |
-| Level 1 | Pause all automated strategy intents |
-| Level 2 | Disable all new manual and automated order submissions |
-| Level 3 | Block orders & cancel eligible pending working orders |
-| Level 4 | Request controlled closure of open positions on Capital.com |
-| Level 5 | Full trading suspension requiring explicit owner reset |
+## 4. Mandatory Fail-Closed Conditions (`NFR-006`)
+
+The Risk Engine **immediately rejects** (`REJECTED`) when any of the following conditions hold:
+1. Essential market quote is missing, crossed (`ask < bid`), or older than `policy.maxDataAgeMs` (default `15,000 ms`).
+2. Capital.com session for the active environment is disconnected (`!diag.connected || diag.environment !== input.environment`).
+3. Account balance/equity/available margin record is missing or `equity <= 0`.
+4. Instrument is unregistered or `market_status !== 'TRADEABLE'`.
+5. `risk_policies` record is missing or corrupted.
+6. Environment is `LIVE` without `allowLiveExecution && liveAuthorizedByOwner`.
+7. Emergency Stop `>= 2` (or `=== 1` for non-`MANUAL` intents).
+8. `stopLoss <= 0` or placed on invalid side of entry price.
+9. `client_order_id` / duplicate unresolved `SUBMISSION_UNKNOWN` exposure exists on execution.

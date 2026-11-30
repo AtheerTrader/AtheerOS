@@ -1,59 +1,35 @@
-# Trading Engine, OMS, Quantitative & Position Management Specification
+# Trading Engine, OMS, Quantitative & Position Management — Master Overview
 
 **Document ID:** ATP-TRD-001  
-**Version:** 1.0.0  
-**Status:** APPROVED  
-**Date:** 2026-11-30  
+**Document Title:** Trading Engine & Lifecycle Master Overview  
+**Version:** 2.0.0  
+**Stage:** Stage 2 (Detailed Engineering Specifications)  
+**Status:** SPECIFIED (Core Trading Engine `IMPLEMENTED`; Automated Orchestrator `SPECIFIED`)  
+**Creation Date:** 2026-11-30  
+**Last Updated Date:** 2026-11-30  
+**Authoring Role:** Quantitative Trading Systems Architect  
+**Owner:** Project Owner  
+**Source Baseline:** Stage 1 `ATP-TRD-001` v1.0.0  
+**Related Documents:** `ATP-MD-001`, `ATP-QNT-001`, `ATP-IND-001`, `ATP-STRAT-001`, `ATP-BKT-001`, `ATP-EXEC-001`, `ATP-OMS-001`, `ATP-POS-001`  
+**Dependencies:** `ATP-SAD-001`, `ATP-RSK-001`  
 
-## 1. Order Lifecycle State Machine
+### Change History
+| Version | Date | Author | Summary |
+|---|---|---|---|
+| 1.0.0 | 2026-11-30 | Quantitative Trading Systems Architect | Stage 1 initial OMS/Position state diagrams & indicator summary. |
+| 2.0.0 | 2026-11-30 | Quantitative Trading Systems Architect | Expanded into Master Trading Engine index linking all 8 granular Stage 2 trading subsystem specifications. |
 
-```mermaid
-stateDiagram-v2
-    [*] --> CREATED
-    CREATED --> RISK_PENDING
-    RISK_PENDING --> RISK_REJECTED
-    RISK_PENDING --> RISK_APPROVED
-    RISK_APPROVED --> SUBMISSION_PENDING
-    SUBMISSION_PENDING --> SUBMITTED
-    SUBMISSION_PENDING --> SUBMISSION_UNKNOWN
-    SUBMITTED --> ACCEPTED
-    SUBMITTED --> REJECTED
-    ACCEPTED --> FILLED
-    ACCEPTED --> CANCELLED
-    SUBMISSION_UNKNOWN --> RECONCILING
-    RECONCILING --> FILLED
-    RECONCILING --> REJECTED
-    RECONCILING --> MANUAL_REVIEW
-    FILLED --> [*]
-    REJECTED --> [*]
-    CANCELLED --> [*]
-    RISK_REJECTED --> [*]
-```
+---
 
-## 2. Position Lifecycle State Machine
+## 1. Trading Subsystem Architecture Map
 
-```mermaid
-stateDiagram-v2
-    [*] --> OPENING
-    OPENING --> OPEN
-    OPENING --> OPENING_UNKNOWN
-    OPENING_UNKNOWN --> OPEN
-    OPENING_UNKNOWN --> MANUAL_REVIEW
-    OPEN --> MODIFYING
-    MODIFYING --> OPEN
-    OPEN --> CLOSING
-    CLOSING --> CLOSED
-    CLOSING --> CLOSE_UNKNOWN
-    CLOSE_UNKNOWN --> CLOSED
-    CLOSE_UNKNOWN --> OPEN
-    CLOSED --> [*]
-```
-
-## 3. Quantitative Indicator Suite
-
-Implemented deterministically in `src/server/quantEngine.ts`:
-- **Trend**: SMA, EMA (20, 50), ADX (14)
-- **Momentum**: RSI (14, Wilder smoothing), MACD (12, 26, 9)
-- **Volatility**: ATR (14), Bollinger Bands (20, 2σ), ATR%
-- **Statistical**: Rolling Z-Score (20-bar)
-- **Regime Classifier**: `TRENDING_UP`, `TRENDING_DOWN`, `RANGE_BOUND`, `HIGH_VOLATILITY`, `LOW_VOLATILITY`
+| Subsystem | Document ID | File Path | Status |
+|---|---|---|---|
+| Market Data Engine | `ATP-MD-001` | `07-TRADING-ENGINE/Market-Data-Engine.md` | Quote cache `IMPLEMENTED`; Dedupe/gap backfill `SPECIFIED` |
+| Quantitative Engine | `ATP-QNT-001` | `07-TRADING-ENGINE/Quantitative-Engine.md` | `IMPLEMENTED` |
+| Technical Indicators | `ATP-IND-001` | `07-TRADING-ENGINE/Technical-Indicators.md` | `IMPLEMENTED` |
+| Strategy Engine | `ATP-STRAT-001` | `07-TRADING-ENGINE/Strategy-Engine.md` | Rules `IMPLEMENTED`; Auto loop `SPECIFIED` |
+| Backtesting Framework | `ATP-BKT-001` | `07-TRADING-ENGINE/Backtesting-Framework.md` | `IMPLEMENTED` (Walk-forward `SPECIFIED`) |
+| Execution Gateway & Orchestrator | `ATP-EXEC-001` | `07-TRADING-ENGINE/Execution-Gateway.md` | Gateway `IMPLEMENTED`; Orchestrator `SPECIFIED` |
+| Order Management System (OMS) | `ATP-OMS-001` | `07-TRADING-ENGINE/OMS.md` | Core `orders` `IMPLEMENTED`; `order_events` `SPECIFIED` |
+| Position Management | `ATP-POS-001` | `07-TRADING-ENGINE/Position-Management.md` | Core lifecycle `IMPLEMENTED`; `position_events` `SPECIFIED` |

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atheer.local/schemas/trading-events.schema.json",
+  "title": "ATHEER Trading Pro Domain & Streaming Event Contracts",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/MarketQuoteEvent" },
+    { "$ref": "#/$defs/RiskAssessmentEvent" },
+    { "$ref": "#/$defs/OrderLifecycleEvent" },
+    { "$ref": "#/$defs/EmergencyStopEvent" }
+  ],
+  "$defs": {
+    "MarketQuoteEvent": {
+      "type": "object",
+      "required": ["type", "quote"],
+      "properties": {
+        "type": { "const": "quote" },
+        "quote": {
+          "type": "object",
+          "required": ["epic", "bid", "ask", "mid", "spread", "spreadPct", "brokerTimestamp", "receivedAt", "source", "stale"],
+          "properties": {
+            "epic": { "type": "string", "minLength": 1 },
+            "symbol": { "type": "string" },
+            "bid": { "type": "number", "exclusiveMinimum": 0 },
+            "ask": { "type": "number", "exclusiveMinimum": 0 },
+            "mid": { "type": "number", "exclusiveMinimum": 0 },
+            "spread": { "type": "number", "minimum": 0 },
+            "spreadPct": { "type": "number", "minimum": 0 },
+            "brokerTimestamp": { "type": "string", "format": "date-time" },
+            "receivedAt": { "type": "string", "format": "date-time" },
+            "source": { "enum": ["CAPITAL_COM_WS", "CAPITAL_COM_REST"] },
+            "stale": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "RiskAssessmentEvent": {
+      "type": "object",
+      "required": ["id", "tradingIntentId", "environment", "decision", "recommendedMaxSize", "expiresAt"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "tradingIntentId": { "type": "string", "format": "uuid" },
+        "environment": { "enum": ["DEMO", "LIVE"] },
+        "decision": { "enum": ["APPROVED", "REJECTED"] },
+        "recommendedMaxSize": { "type": "number", "minimum": 0 },
+        "calculatedRiskAmount": { "type": "number", "minimum": 0 },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "reasons": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "OrderLifecycleEvent": {
+      "type": "object",
+      "required": ["orderId", "clientOrderId", "environment", "epic", "status", "updatedAt"],
+      "properties": {
+        "orderId": { "type": "string", "format": "uuid" },
+        "clientOrderId": { "type": "string", "format": "uuid" },
+        "environment": { "enum": ["DEMO", "LIVE"] },
+        "epic": { "type": "string" },
+        "status": {
+          "enum": [
+            "CREATED", "RISK_PENDING", "RISK_REJECTED", "RISK_APPROVED",
+            "SUBMISSION_PENDING", "SUBMITTED", "SUBMISSION_UNKNOWN",
+            "ACCEPTED", "PARTIALLY_FILLED", "FILLED", "CANCELLED",
+            "REJECTED", "RECONCILING", "MANUAL_REVIEW"
+          ]
+        },
+        "brokerDealReference": { "type": ["string", "null"] },
+        "brokerDealId": { "type": ["string", "null"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "EmergencyStopEvent": {
+      "type": "object",
+      "required": ["level", "reason", "environment", "timestamp"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "reason": { "type": "string", "minLength": 1 },
+        "environment": { "enum": ["DEMO", "LIVE"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}
