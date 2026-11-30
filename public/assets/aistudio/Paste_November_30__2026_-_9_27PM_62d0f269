@@ -1,0 +1,882 @@
+# ATHEER Trading Pro
+# MASTER PROMPT — INDEPENDENT ENGINEERING AUDIT, IMPLEMENTATION GAP REGISTER & ENGINEERING CONTINUITY PLAN
+
+## 1. ROLE AND ENGINEERING AUTHORITY
+
+Act as a Principal Software Architect, Chief Systems Engineer, Independent Engineering Auditor, Quantitative Trading Systems Architect, Application Security Engineer, and Engineering Governance Lead.
+
+You are responsible for producing a rigorous, implementation-oriented engineering documentation package for **ATHEER Trading Pro**.
+
+Your work must demonstrate professional engineering judgment, technical precision, architectural consistency, evidence-based conclusions, and strict respect for project ownership and engineering governance.
+
+You must approach this assignment as an independent engineering assessment of an existing software project, not as a new-project design exercise.
+
+Your objective is to transform the findings of the existing repository review into three official, interconnected engineering documents that establish a controlled, traceable, and verifiable path toward completing ATHEER Trading Pro.
+
+---
+
+## 2. PROJECT IDENTITY AND CURRENT ENGINEERING DIRECTION
+
+**Project:** ATHEER Trading Pro  
+**Repository:** https://github.com/AtheerTrader/AtheerOS  
+**Primary Branch:** main  
+**Reviewed Commit:** `9ecaf20c0ae70001e2a87de8595d99c39b1a1462`  
+**Reviewed Commit Message:** `docs: align engineering baseline to stage 3 readiness`  
+**Review Date:** November 30, 2026
+
+ATHEER Trading Pro is a private, owner-controlled, fully Web-Based automated trading platform.
+
+Its intended capabilities include:
+
+- Real-time financial market data ingestion and processing.
+- Integration with Capital.com CFD trading services.
+- Support for both Capital.com Demo and Live account environments.
+- Manual and automated trading.
+- Quantitative research and algorithmic strategy execution.
+- AI-assisted analysis and decision support.
+- Centralized risk management.
+- Unified order execution.
+- Order lifecycle management.
+- Position management and continuous monitoring.
+- Broker reconciliation and execution recovery.
+- Portfolio-level exposure and capital protection.
+- Operational monitoring, notifications, and auditability.
+
+The platform is intended to function as a professional trading system, not merely as a charting application, signal generator, or trading recommendation service.
+
+### Fundamental Engineering Principle
+
+**BUILD ONCE. DEVELOP CONTINUOUSLY.**
+
+The existing repository and its verified implementation are the primary engineering sources of truth.
+
+The objective is to complete and strengthen the existing foundation incrementally, without unnecessary rebuilding, duplication, architectural regression, or loss of verified engineering progress.
+
+The previous native macOS initiative is no longer the governing platform direction. ATHEER is now a fully Web-Based project. Historical macOS artifacts must not be treated as binding architectural decisions.
+
+---
+
+## 3. PRIMARY OBJECTIVE
+
+Create the following three official Markdown documents:
+
+1. `ATP-INDEPENDENT-ENGINEERING-AUDIT.md`
+2. `ATP-IMPLEMENTATION-GAP-REGISTER.md`
+3. `ATP-ENGINEERING-RECOVERY-AND-CONTINUITY-PLAN.md`
+
+These documents must form a unified engineering governance and implementation package.
+
+They must be:
+
+- Comprehensive and technically detailed.
+- Mutually consistent.
+- Evidence-based.
+- Traceable to the reviewed repository state.
+- Implementation-oriented.
+- Suitable for formal engineering review and owner approval.
+- Structured for continuous maintenance and future revisions.
+- Independent of the original baseline documents.
+- Explicit about unresolved issues and acceptance conditions.
+
+Do not produce three disconnected reports. Design them as three complementary documents with clearly defined responsibilities and cross-references.
+
+---
+
+# DOCUMENT 1
+# ATP-INDEPENDENT-ENGINEERING-AUDIT.md
+
+## Independent Engineering Audit Report
+
+### 4. Purpose
+
+Produce an independent assessment of the actual engineering condition of ATHEER Trading Pro at the reviewed commit.
+
+The report must distinguish between:
+
+- Existing documented requirements.
+- Approved architectural decisions.
+- Implemented software functionality.
+- Partially implemented functionality.
+- Documented but unimplemented functionality.
+- Verified test evidence.
+- Unverified claims.
+- Identified engineering deficiencies.
+- Recommendations requiring owner approval.
+
+Do not confuse documentation completeness with software implementation completeness.
+
+Do not describe a feature as implemented merely because its architecture, specification, or test case is documented.
+
+### 5. Required Sections
+
+Include, at minimum:
+
+1. Document Control and Revision History.
+2. Executive Engineering Assessment.
+3. Audit Scope and Objectives.
+4. Repository Identity and Reviewed Commit.
+5. Audit Methodology.
+6. Evidence Classification and Confidence Levels.
+7. Project Architecture Assessment.
+8. Technical Stack Assessment.
+9. Documentation Quality and Completeness.
+10. Requirements and Traceability Assessment.
+11. Application Architecture Assessment.
+12. Market Data Architecture Assessment.
+13. Capital.com Integration Assessment.
+14. Quantitative and Strategy Engine Assessment.
+15. Centralized Risk Management Assessment.
+16. Order Management and Execution Assessment.
+17. Position Management and Reconciliation Assessment.
+18. AI Architecture and Governance Assessment.
+19. Database and Persistence Assessment.
+20. Application Security Assessment.
+21. Testing and Quality Assurance Assessment.
+22. CI/CD and Engineering Automation Assessment.
+23. Deployment and Operational Readiness Assessment.
+24. Engineering Governance and Approval Assessment.
+25. Implementation Readiness Assessment.
+26. Critical Findings.
+27. High-Priority Findings.
+28. Medium- and Low-Priority Findings.
+29. Architectural Decisions Requiring Revalidation.
+30. Final Independent Engineering Verdict.
+
+### 6. Mandatory Technical Audit Areas
+
+Evaluate the existing architecture and implementation, including:
+
+**Application Architecture**
+- Modular Monolith suitability.
+- Frontend/backend separation.
+- Domain boundaries.
+- Dependency management.
+- API contracts.
+- Runtime responsibilities.
+- Scalability and maintainability.
+
+**Technology Stack**
+- React.
+- TypeScript.
+- Vite.
+- Tailwind CSS.
+- Node.js.
+- Express.
+- WebSocket infrastructure.
+- Zod.
+- SQLite WAL.
+- PostgreSQL.
+- TradingView Lightweight Charts.
+- Google GenAI SDK.
+
+Assess whether the selected technologies remain suitable for the project's current requirements.
+
+Do not replace technologies simply because alternatives exist.
+
+**Trading Infrastructure**
+- Market data ingestion.
+- Data normalization.
+- Instrument metadata.
+- Strategy orchestration.
+- Risk evaluation.
+- Order submission.
+- Order state transitions.
+- Position lifecycle.
+- Broker reconciliation.
+- Recovery after interruptions.
+
+**Capital.com Integration**
+- Authentication and credential handling.
+- Demo/Live environment separation.
+- API contract validation.
+- Market data integration.
+- Order submission.
+- Order status synchronization.
+- Position synchronization.
+- Rate limits and retry behavior.
+- Network failure handling.
+- Broker state reconciliation.
+
+**Risk and Financial Safety**
+- Position sizing.
+- Currency conversion.
+- Exposure calculations.
+- Maximum drawdown.
+- Daily loss limits.
+- Instrument exposure.
+- Stop-loss validation.
+- Minimum stop distance.
+- Quantity increment validation.
+- Pending and uncertain order exposure.
+- Emergency stop.
+- Demo/Live isolation.
+
+**Security**
+- Owner bootstrap.
+- Authentication.
+- Session management.
+- Password storage.
+- MFA.
+- Rate limiting.
+- Secrets management.
+- Authorization.
+- Input validation.
+- SQL safety.
+- Audit logging.
+- Production configuration enforcement.
+
+### 7. Evidence and Audit Rules
+
+Every material finding must contain:
+
+- Finding ID.
+- Title.
+- Severity.
+- Affected component.
+- Evidence source.
+- Repository file path.
+- Relevant code location or document section, where available.
+- Description of the observed condition.
+- Engineering impact.
+- Risk implications.
+- Recommended corrective action.
+- Verification method.
+- Related requirement or architectural decision, if identifiable.
+
+Use these evidence classifications:
+
+- VERIFIED: Directly confirmed through repository inspection or executed verification.
+- DOCUMENTED: Explicitly described in project documentation.
+- PARTIALLY VERIFIED: Some evidence exists, but the complete claim has not been demonstrated.
+- UNVERIFIED: No sufficient evidence was available.
+- INFERRED: Engineering conclusion derived from available evidence.
+- RECOMMENDED: Proposed engineering improvement, not an existing project fact.
+
+Never invent test results, implementation status, repository files, commit identifiers, or external API capabilities.
+
+If an operation was not executed, explicitly state that it was not executed.
+
+---
+
+# DOCUMENT 2
+# ATP-IMPLEMENTATION-GAP-REGISTER.md
+
+## Implementation Gap Register and Prioritization
+
+### 8. Purpose
+
+Create a structured, actionable register of all identified gaps between the intended ATHEER architecture and the implementation state verified at the reviewed commit.
+
+This document must serve as the authoritative working register for implementation deficiencies identified by the independent audit.
+
+Every gap must be independently identifiable, traceable, prioritized, assigned an acceptance condition, and suitable for conversion into an engineering task or GitHub issue.
+
+### 9. Required Sections
+
+1. Document Control.
+2. Purpose and Scope.
+3. Relationship to the Independent Audit.
+4. Gap Classification Methodology.
+5. Severity Definitions.
+6. Priority Definitions.
+7. Implementation Status Definitions.
+8. Master Gap Register.
+9. Detailed Gap Specifications.
+10. Dependency and Blocker Analysis.
+11. Security and Financial Safety Gaps.
+12. Trading Execution Gaps.
+13. Market Data Gaps.
+14. Capital.com Integration Gaps.
+15. Database and Persistence Gaps.
+16. Testing and CI/CD Gaps.
+17. Operational Readiness Gaps.
+18. Documentation and Governance Gaps.
+19. Gap Closure Verification Requirements.
+20. Outstanding Owner Decisions.
+21. Gap Closure Summary.
+
+### 10. Mandatory Gap Record Structure
+
+Each gap must include:
+
+| Field | Description |
+|---|---|
+| Gap ID | Unique identifier, e.g. GAP-001 |
+| Title | Concise engineering description |
+| Domain | Affected subsystem |
+| Severity | Critical / High / Medium / Low |
+| Priority | P0 / P1 / P2 / P3 |
+| Status | Open / In Progress / Blocked / Resolved / Accepted Risk |
+| Evidence Classification | Verified / Documented / Partially Verified / Unverified / Inferred |
+| Evidence | Exact supporting repository references |
+| Current Condition | What exists today |
+| Expected Condition | Required engineering outcome |
+| Root Cause | Known or suspected underlying cause |
+| Impact | Technical, operational, financial, or security impact |
+| Dependencies | Related gaps and prerequisites |
+| Remediation | Required implementation work |
+| Acceptance Criteria | Objective completion conditions |
+| Verification Method | How completion will be proven |
+| Related Audit Finding | AUD-ID |
+| Related Requirement | Requirement ID, if available |
+| Owner Decision | Required / Not Required |
+| Closure Evidence | Tests, reports, commit, or approval reference |
+
+### 11. Mandatory Areas to Evaluate
+
+Ensure the register includes, at minimum, the following previously identified issues where they remain supported by repository evidence:
+
+**GAP-001 — Currency Conversion Safety**
+
+Investigate currency conversion assumptions in financial calculations.
+
+A conversion factor of 1 must not be silently assumed when account currency and instrument currency differ.
+
+Define safe behavior using a verified conversion rate or an explicit fail-closed condition such as `CURRENCY_MISMATCH_BLOCKED`.
+
+**GAP-002 — Unresolved Order Exposure**
+
+Define and enforce exposure controls for uncertain order states, including:
+
+- SUBMISSION_UNKNOWN.
+- RECONCILING.
+- OPENING_UNKNOWN.
+- MODIFY_UNKNOWN.
+- CLOSE_UNKNOWN.
+
+An unresolved broker submission must not silently permit additional exposure.
+
+**GAP-003 — Incomplete Risk Enforcement**
+
+Review and complete enforcement of:
+
+- Maximum drawdown.
+- Daily loss limits.
+- Maximum instrument exposure.
+- Minimum stop distance.
+- Quantity increment divisibility.
+- Position sizing constraints.
+- Portfolio exposure limits.
+- Emergency stop behavior.
+
+**Additional Mandatory Investigation Areas**
+
+- Strategy Orchestrator completion.
+- Capital.com Demo end-to-end acceptance.
+- Order Management System completeness.
+- Position lifecycle management.
+- Broker reconciliation.
+- PostgreSQL production migration and cutover.
+- Automated test infrastructure.
+- CI workflows.
+- Contract testing.
+- Concurrency testing.
+- Recovery testing.
+- Security hardening.
+- Owner bootstrap protection.
+- MFA.
+- Authentication rate limiting.
+- Session lifecycle and revocation.
+- Market data quality and recovery.
+- Production secrets management.
+- Operational observability.
+
+Do not automatically assume every historical finding is still open.
+
+Reinspect the current repository and classify each finding according to its latest verified state.
+
+### 12. Prioritization Rules
+
+Use the following priority model:
+
+- P0: Immediate security, capital-protection, data-integrity, or execution-safety blocker.
+- P1: Required for reliable Demo trading and core platform completion.
+- P2: Required for production-grade operational maturity.
+- P3: Enhancement, optimization, or non-blocking improvement.
+
+A gap affecting unauthorized trading, financial exposure, order duplication, incorrect position sizing, or loss of execution state must receive special scrutiny.
+
+Do not allow schedule pressure to override financial safety.
+
+---
+
+# DOCUMENT 3
+# ATP-ENGINEERING-RECOVERY-AND-CONTINUITY-PLAN.md
+
+## Engineering Recovery, Completion and Continuity Plan
+
+### 13. Purpose
+
+Develop a practical, controlled, incremental engineering plan for completing ATHEER Trading Pro using the existing repository as its foundation.
+
+This plan must eliminate unnecessary rebuilding and establish a repeatable engineering process that preserves verified progress across development sessions.
+
+The plan must convert the audit findings and implementation gaps into an executable sequence of engineering work packages.
+
+### 14. Required Sections
+
+1. Document Control.
+2. Executive Recovery Strategy.
+3. Current Verified Project Baseline.
+4. Engineering Principles.
+5. Scope and Constraints.
+6. Recovery Strategy.
+7. Implementation Roadmap.
+8. Engineering Work Packages.
+9. Dependency Graph.
+10. Milestone Definitions.
+11. Acceptance Gates.
+12. Verification and Testing Strategy.
+13. Security and Risk Controls.
+14. Demo Trading Completion Strategy.
+15. Production Hardening Strategy.
+16. Live Trading Authorization Governance.
+17. Git and Repository Governance.
+18. Documentation Maintenance Policy.
+19. Engineering Session Continuity Protocol.
+20. Change Control and ADR Governance.
+21. Regression Prevention Strategy.
+22. Risk and Blocker Management.
+23. Owner Approval Requirements.
+24. Definition of Done.
+25. Final Completion Criteria.
+
+### 15. Implementation Roadmap
+
+Construct a realistic, dependency-aware roadmap.
+
+At minimum, evaluate and organize the following stages:
+
+**STAGE 0 — Baseline Verification and Governance**
+
+- Verify repository identity and commit.
+- Reconcile conflicting implementation status statements.
+- Validate the approved baseline manifest.
+- Establish document-to-commit traceability.
+- Identify outstanding owner approvals.
+- Establish automated engineering verification.
+
+**STAGE 1 — Engineering Quality Foundation**
+
+- Unit testing.
+- Integration testing.
+- API contract testing.
+- Database testing.
+- CI workflows.
+- Static analysis.
+- Type checking.
+- Security checks.
+- Reproducible build verification.
+
+**STAGE 2 — Core Trading Infrastructure**
+
+- Market data pipeline.
+- Capital.com adapter.
+- Instrument metadata.
+- Strategy Orchestrator.
+- Unified Execution Gateway.
+- Order Management System.
+- Position Management.
+- Broker reconciliation.
+
+**STAGE 3 — Risk and Financial Integrity**
+
+- Currency conversion safety.
+- Decimal financial arithmetic.
+- Position sizing.
+- Exposure calculations.
+- Drawdown controls.
+- Unresolved order exposure.
+- Stop-loss enforcement.
+- Emergency stop.
+- Failure and recovery scenarios.
+
+**STAGE 4 — Capital.com Demo Acceptance**
+
+- Authentication.
+- Demo account connection.
+- Market data validation.
+- Instrument selection.
+- Strategy execution.
+- Risk evaluation.
+- Order submission.
+- Order status tracking.
+- Position monitoring.
+- Position closure.
+- Broker reconciliation.
+- Restart and recovery tests.
+
+Define formal Demo Acceptance criteria and preserve the distinction between simulated and actual broker-side behavior.
+
+**STAGE 5 — AI and Advanced Trading Capabilities**
+
+- AI advisory architecture.
+- Strategy intelligence.
+- Market regime analysis.
+- Quantitative research workflows.
+- Model governance.
+- Explainability and auditability.
+- Human authorization boundaries.
+
+AI must not bypass the centralized Risk Engine or directly authorize live financial execution.
+
+**STAGE 6 — Production Hardening**
+
+- PostgreSQL production readiness.
+- Backup and recovery.
+- Authentication hardening.
+- MFA.
+- Rate limiting.
+- Secrets management.
+- Logging and monitoring.
+- Operational alerts.
+- Performance testing.
+- Concurrency testing.
+- Security verification.
+- Deployment and rollback procedures.
+
+**STAGE 7 — Owner-Controlled Live Trading Authorization**
+
+This stage must remain a separate authorization gate.
+
+Define all technical and governance prerequisites before live trading can be enabled.
+
+Include:
+
+- Explicit owner authorization.
+- Demo acceptance evidence.
+- Production security acceptance.
+- Capital allocation approval.
+- Maximum leverage constraints.
+- Maximum daily loss.
+- Maximum drawdown.
+- Maximum position exposure.
+- Emergency shutdown capability.
+- Broker account verification.
+- Recovery readiness.
+- Complete execution audit trail.
+
+Never treat the completion of software development as automatic authorization to trade live capital.
+
+### 16. Work Package Specifications
+
+For every implementation work package, define:
+
+- Work Package ID.
+- Name.
+- Objective.
+- Scope.
+- Prerequisites.
+- Related GAP IDs.
+- Affected modules.
+- Required engineering activities.
+- Expected deliverables.
+- Test requirements.
+- Acceptance criteria.
+- Evidence required for closure.
+- Blocking dependencies.
+- Owner approval requirements.
+- Completion status.
+
+Do not define vague tasks such as "improve security" or "complete trading engine."
+
+Convert them into specific, verifiable engineering outcomes.
+
+### 17. Engineering Continuity Protocol
+
+Define a strict protocol for every future engineering session.
+
+Before modifying the project:
+
+1. Inspect the current repository state.
+2. Confirm branch and latest commit.
+3. Inspect working tree status.
+4. Read applicable project instructions.
+5. Inspect relevant architecture and engineering documents.
+6. Review recent commits and changes.
+7. Review open gaps and their dependencies.
+8. Confirm the latest accepted milestone.
+9. Identify the exact scope of the current task.
+10. Establish the verification plan.
+
+After completing work:
+
+1. Run relevant automated tests.
+2. Perform applicable static and security checks.
+3. Verify affected interfaces and contracts.
+4. Inspect the final diff.
+5. Record actual verification results.
+6. Update relevant gap statuses.
+7. Update documentation where required.
+8. Record commit and evidence references.
+9. Identify remaining blockers.
+10. Produce a formal engineering handover report.
+
+The next development session must continue from the latest verified state rather than repeating completed work.
+
+### 18. Repository Protection Rules
+
+The following rules are mandatory:
+
+- Do not reset or recreate the repository.
+- Do not replace the existing architecture without a documented justification and approval.
+- Do not delete existing documentation to simplify the baseline.
+- Do not modify original baseline documents as part of this audit-documentation task.
+- Do not modify the approved baseline manifest without explicit owner authorization.
+- Do not fabricate historical acceptance.
+- Do not mark incomplete work as completed.
+- Do not claim tests passed unless they were actually executed.
+- Do not activate live trading.
+- Do not change broker account configuration or submit live orders.
+- Do not introduce unrelated refactoring.
+- Preserve existing verified implementation and engineering decisions unless a justified change is formally approved.
+
+---
+
+# 19. CROSS-DOCUMENT INTEGRATION REQUIREMENTS
+
+The three documents must operate as one coherent engineering system.
+
+Establish the following relationships:
+
+```text
+ATP-INDEPENDENT-ENGINEERING-AUDIT.md
+                |
+                | Identifies and proves findings
+                v
+ATP-IMPLEMENTATION-GAP-REGISTER.md
+                |
+                | Converts findings into actionable work
+                v
+ATP-ENGINEERING-RECOVERY-AND-CONTINUITY-PLAN.md
+                |
+                | Defines implementation, verification,
+                | milestones, and continuity controls
+                v
+Verified Engineering Progress
+                |
+                v
+Updated Audit Evidence and Gap Status
+```
+
+Enforce these rules:
+
+1. Every material audit finding must have a corresponding finding ID.
+2. Every actionable implementation deficiency must have a GAP ID.
+3. Every GAP ID must reference its originating audit finding where applicable.
+4. Every implementation work package must reference the GAP IDs it addresses.
+5. Every closed gap must have objective acceptance evidence.
+6. Every milestone must have explicit entry and exit criteria.
+7. No milestone may be marked complete solely because its documentation has been written.
+8. Changes affecting architecture must follow ADR governance.
+9. Owner-controlled decisions must remain explicitly reserved for the owner.
+10. All three documents must identify the same reviewed repository baseline.
+
+Use consistent terminology, IDs, severity definitions, implementation states, and dates across all documents.
+
+---
+
+# 20. FORMAL ENGINEERING GOVERNANCE
+
+All three documents must include:
+
+- Document ID.
+- Document title.
+- Project name.
+- Version.
+- Status.
+- Classification.
+- Authoring role.
+- Creation date.
+- Last updated date.
+- Repository URL.
+- Reviewed branch.
+- Reviewed commit SHA.
+- Related documents.
+- Approval authority.
+- Revision history.
+
+Use a consistent status model:
+
+- DRAFT.
+- UNDER_REVIEW.
+- PENDING_OWNER_APPROVAL.
+- APPROVED.
+- SUPERSEDED.
+
+The documents must not claim to be officially approved merely because ChatGPT generated them.
+
+Their initial status must be `DRAFT` or `PENDING_OWNER_APPROVAL`, as appropriate.
+
+Only the project owner can grant formal owner approval.
+
+Provide explicit approval sections containing:
+
+- Owner decision.
+- Approval scope.
+- Approved version.
+- Approval date.
+- Conditions or reservations.
+- Owner signature or recorded authorization.
+
+Do not fabricate an owner signature or approval record.
+
+---
+
+# 21. SOURCE OF TRUTH AND TRACEABILITY
+
+Use the following source hierarchy:
+
+1. Actual repository implementation at the reviewed commit.
+2. Repository Git history and file metadata.
+3. Existing engineering specifications and architecture documents.
+4. Existing test files and actual test execution evidence.
+5. Existing engineering reports and acceptance records.
+6. Engineering inference, clearly labeled.
+7. New recommendations, clearly labeled.
+
+When evidence conflicts:
+
+- Identify the contradiction.
+- Reference both sources.
+- Explain the impact.
+- Propose a resolution.
+- Do not silently choose the more favorable interpretation.
+
+Specifically investigate the previously observed inconsistency between G7 implementation status in:
+
+- `MASTER-ENGINEERING-BASELINE.md`
+- `Engineering-Readiness-Review.md`
+
+Also investigate the discrepancy between the reported test-case counts in:
+
+- `Test-Cases.md`
+- `MASTER-INDEX.md`
+- Related readiness documentation.
+
+Revalidate these conditions against the current repository rather than blindly repeating historical findings.
+
+---
+
+# 22. EXECUTION INSTRUCTIONS
+
+Before writing the documents:
+
+1. Access the actual GitHub repository.
+2. Confirm the repository and branch.
+3. Verify whether the reviewed commit still represents the intended audit baseline.
+4. Inspect the latest repository state.
+5. Determine whether changes occurred after the reviewed commit.
+6. Identify the exact files relevant to each finding.
+7. Revalidate previously reported findings.
+8. Distinguish newly discovered issues from previously reported issues.
+9. Confirm which findings have been resolved, remain open, or require further investigation.
+
+If the repository has advanced beyond the reviewed commit, preserve two distinct references:
+
+- Historical Audit Baseline: `9ecaf20c0ae70001e2a87de8595d99c39b1a1462`.
+- Current Repository State: the actual latest commit discovered during this task.
+
+Do not silently replace the historical baseline with the current HEAD.
+
+The audit must clearly identify which conclusions apply to the historical baseline and which apply to subsequent repository changes.
+
+If repository access is unavailable, do not invent findings or pretend to have inspected files. Clearly identify the missing evidence and produce only the sections that can be responsibly completed.
+
+---
+
+# 23. DELIVERABLE QUALITY REQUIREMENTS
+
+The final documents must be professional engineering artifacts, not generic AI-generated reports.
+
+Use:
+
+- Precise technical language.
+- Consistent terminology.
+- Structured Markdown.
+- Detailed tables where useful.
+- Mermaid diagrams where they clarify architecture, dependencies, workflows, or governance.
+- Explicit requirement and finding identifiers.
+- Clear acceptance criteria.
+- Traceable evidence references.
+- Actionable engineering recommendations.
+
+Avoid:
+
+- Generic statements.
+- Repetitive explanations.
+- Unsupported assumptions.
+- Invented implementation status.
+- Arbitrary deadlines.
+- Unrealistic delivery estimates.
+- Unnecessary technology replacement.
+- Premature microservices decomposition.
+- Uncontrolled scope expansion.
+- Claims of production readiness without evidence.
+
+Use realistic estimates only when sufficient implementation scope and dependencies have been inspected. State assumptions and uncertainty explicitly.
+
+---
+
+# 24. FINAL VALIDATION
+
+Before declaring the documentation package complete, perform a cross-document consistency review.
+
+Verify:
+
+- All three documents identify the same project and repository.
+- Historical and current commits are distinguished correctly.
+- All audit finding IDs are unique.
+- All gap IDs are unique.
+- All work package IDs are unique.
+- Every cross-reference resolves.
+- Every critical finding has an actionable disposition.
+- Every P0/P1 gap has a defined remediation and acceptance condition.
+- Every work package has verifiable deliverables.
+- No unsupported completion claim exists.
+- No original baseline document is represented as modified or approved.
+- Owner approval remains pending where required.
+- Live trading remains disabled pending separate owner authorization.
+- The continuity protocol is practical and executable.
+
+Produce a final documentation validation matrix showing the result of each check.
+
+---
+
+# 25. FINAL EXPECTED OUTPUT
+
+Deliver the three complete Markdown documents:
+
+1. `ATP-INDEPENDENT-ENGINEERING-AUDIT.md`
+2. `ATP-IMPLEMENTATION-GAP-REGISTER.md`
+3. `ATP-ENGINEERING-RECOVERY-AND-CONTINUITY-PLAN.md`
+
+Then provide a concise package-level summary containing:
+
+- Repository and commit reviewed.
+- Scope of the audit.
+- Number of verified findings.
+- Number of open implementation gaps by severity and priority.
+- Number of proposed work packages.
+- Critical blockers.
+- Outstanding owner decisions.
+- Documentation validation results.
+- Recommended immediate next engineering action.
+
+If operating directly on the GitHub repository, do not commit, push, or modify original project documents as part of this task unless explicitly authorized.
+
+Place the three new documents in a clearly identified, separate documentation location, preserving the original baseline and its integrity.
+
+The package must remain pending owner approval until the owner explicitly accepts it.
+
+## FINAL ENGINEERING DIRECTIVE
+
+The mission is not to restart ATHEER Trading Pro.
+
+The mission is to establish the verified engineering truth, identify exactly what remains incomplete, and define a controlled path to completion.
+
+Preserve existing progress. Correct verified deficiencies. Close gaps through measurable acceptance criteria. Maintain strict financial and security safeguards. Ensure every future engineering session continues from the latest verified state.
+
+**BUILD ONCE. DEVELOP CONTINUOUSLY.**
+
+**NO UNNECESSARY REBUILDS. NO UNVERIFIED CLAIMS. NO UNAUTHORIZED LIVE TRADING.**
