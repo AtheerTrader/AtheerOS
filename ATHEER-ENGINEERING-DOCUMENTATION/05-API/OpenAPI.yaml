@@ -1,0 +1,44 @@
+openapi: 3.1.0
+info:
+  title: ATHEER Trading Pro Internal API
+  version: 1.0.0
+  description: Owner-authenticated API gateway isolating browser clients from Capital.com credentials.
+servers:
+  - url: /api/v1
+paths:
+  /system/health:
+    get:
+      summary: Service health check
+      responses:
+        '200':
+          description: Service operational
+  /auth/login:
+    post:
+      summary: Authenticate owner passcode and issue Bearer token
+      responses:
+        '200':
+          description: Session token issued
+  /broker/connect:
+    post:
+      summary: Authenticate server-side Capital.com Demo or Live session
+      responses:
+        '200':
+          description: Broker session established
+  /risk/evaluate:
+    post:
+      summary: Evaluate trading intent through deterministic fail-closed Risk Engine
+      responses:
+        '200':
+          description: RiskAssessmentResult returned
+  /orders:
+    post:
+      summary: Submit risk-approved, idempotent order to Unified Execution Gateway
+      responses:
+        '200':
+          description: Order confirmation status returned
+  /reconciliation/run:
+    post:
+      summary: Reconcile internal positions against Capital.com broker state
+      responses:
+        '200':
+          description: Reconciliation summary

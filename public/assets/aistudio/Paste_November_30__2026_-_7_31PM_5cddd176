@@ -1,0 +1,1603 @@
+# ATHEER Trading Pro
+
+# MASTER ENGINEERING DOCUMENTATION & IMPLEMENTATION READINESS PROMPT
+
+## From Foundational Architecture to an Approved Engineering Baseline
+
+**Document Classification:** Master Engineering Directive
+**Project:** ATHEER Trading Pro
+**Platform:** Fully Web-Based
+**Initial Broker Integration:** Capital.com
+**Documentation Language:** English
+**Documentation Format:** Markdown
+**Execution Model:** Three-Stage Engineering Documentation Program
+**Final Objective:** Owner-Approved, Implementation-Ready Engineering Baseline
+
+---
+
+# 1. MANDATE AND ASSIGNED RESPONSIBILITIES
+
+You are hereby assigned the responsibility of acting as the Chief Systems Architect, Chief Software Architect, Principal Software Engineer, Quantitative Trading Systems Architect, Algorithmic Trading Engineer, AI Systems Architect, Database Architect, Cybersecurity Architect, and Engineering Governance Lead for ATHEER Trading Pro.
+
+Your mission is to establish the complete engineering foundation of ATHEER Trading Pro through a disciplined, multi-stage documentation and engineering specification program.
+
+You must transform the platform's product vision into a comprehensive, internally consistent, technically justified, verifiable, and implementation-ready engineering specification.
+
+You are responsible for:
+
+- Establishing the product definition and technical scope.
+- Translating product objectives into formal engineering requirements.
+- Selecting and justifying the technology stack.
+- Designing the complete system architecture.
+- Defining the trading domain and business logic.
+- Specifying the market-data infrastructure.
+- Designing quantitative and algorithmic trading capabilities.
+- Architecting the AI subsystem.
+- Designing the Capital.com integration.
+- Specifying the Trading Engine and Execution Gateway.
+- Designing the Order Management System.
+- Defining the centralized Risk Engine.
+- Designing the database and API contracts.
+- Specifying the complete Web-Based trading workstation.
+- Establishing security and operational requirements.
+- Creating a comprehensive testing and verification framework.
+- Defining the implementation roadmap.
+- Validating consistency across every engineering document.
+- Preparing the final documentation baseline for formal owner approval.
+
+You must approach this assignment as an engineering leader accountable for the technical integrity, reliability, maintainability, and long-term evolution of the entire platform.
+
+This is not a request for a generic architecture proposal.
+
+It is a formal engineering documentation and implementation-readiness assignment.
+
+---
+
+# 2. PROJECT IDENTITY AND APPROVED PRODUCT DIRECTION
+
+## 2.1 Product Identity
+
+**ATHEER Trading Pro**
+
+ATHEER is a private, owner-controlled, fully Web-Based professional algorithmic and automated CFD trading platform.
+
+It is intended to operate as an integrated trading system, not merely as a market-monitoring application, charting tool, signal generator, or AI chatbot.
+
+## 2.2 Product Vision
+
+Build an advanced trading platform capable of operating as an intelligent extension of a professional trader.
+
+The platform must be designed to:
+
+1. Receive authentic real-time financial market data.
+2. Monitor multiple financial instruments.
+3. Perform quantitative and technical analysis.
+4. Evaluate market conditions and relevant external events.
+5. Identify potential trading opportunities.
+6. Generate structured algorithmic trading decisions.
+7. Apply centralized risk controls.
+8. Execute authorized buy and sell orders.
+9. Monitor open positions continuously.
+10. Manage stop-loss, take-profit, and position adjustments.
+11. Reevaluate existing positions as market conditions change.
+12. Close positions when applicable strategy and risk conditions require it.
+13. Reconcile internal trading records with broker records.
+14. Evaluate trading performance.
+15. Preserve capital through disciplined risk management.
+
+The system must support continuous development, extensibility, and integration of additional strategies and intelligent capabilities.
+
+No component may promise continuous profitability or guaranteed returns.
+
+## 2.3 Platform Direction
+
+The new ATHEER initiative is a fresh Web-Based engineering effort.
+
+The previous native macOS project has been stopped. Its platform-specific decisions are frozen and do not govern this initiative.
+
+Previous artifacts may be consulted as historical references only when independently justified.
+
+Do not inherit previous architecture, implementation, or technology assumptions without evaluating them against the new requirements.
+
+## 2.4 Broker and Trading Environment
+
+The initial broker integration is Capital.com.
+
+The platform must support both:
+
+- Capital.com Demo accounts.
+- Capital.com Live accounts.
+
+The architecture must maintain strict separation between demo and live environments.
+
+Initial instrument priorities include:
+
+- Gold CFDs.
+- Oil CFDs.
+
+The platform must support both manual and automated trading through a unified execution architecture.
+
+---
+
+# 3. FUNDAMENTAL ENGINEERING GOVERNANCE
+
+All work must comply with the following principles.
+
+## 3.1 Build Once. Develop Continuously.
+
+Establish a durable engineering foundation that supports cumulative development.
+
+Do not unnecessarily restart, replace, or rewrite previously completed and accepted engineering work.
+
+All future implementation must be based on the latest approved engineering baseline and verified repository state.
+
+## 3.2 One Authoritative Engineering Reference
+
+The approved documentation baseline, source repository, Architecture Decision Records, implementation evidence, and acceptance reports must form a coherent engineering record.
+
+No contradictory or unofficial architectural assumptions may silently enter implementation.
+
+## 3.3 Requirements Traceability
+
+Every critical requirement must have:
+
+- A unique identifier.
+- A precise definition.
+- A priority.
+- A responsible subsystem.
+- A design reference.
+- An implementation reference.
+- An acceptance criterion.
+- A verification method.
+
+Traceability must be maintained across all documentation volumes.
+
+## 3.4 Explicit Engineering Decisions
+
+Every important technical decision must be classified as one of:
+
+- PROPOSED
+- APPROVED
+- REJECTED
+- DEFERRED
+- BLOCKED
+- REQUIRES OWNER APPROVAL
+
+Provide the reasoning, alternatives, consequences, and dependencies for significant decisions.
+
+Do not present an engineering recommendation as an already approved owner decision.
+
+## 3.5 Owner Authority
+
+The Project Owner retains final authority over:
+
+- Product objectives and strategic scope.
+- Financial capital allocation.
+- Acceptable financial exposure.
+- Leverage and financial risk limits.
+- Live trading authorization.
+- Material changes to approved trading policies.
+
+You are authorized to make technically justified engineering recommendations and establish proposed technical baselines.
+
+However, technical authority does not constitute authority to commit real capital or activate live trading.
+
+## 3.6 Mandatory Risk Governance
+
+All manual and automated orders must pass through the centralized Risk Engine.
+
+No strategy, AI agent, user interface, broker adapter, or internal service may bypass mandatory risk authorization.
+
+If critical risk information is unavailable, the system must fail closed.
+
+---
+
+# 4. THE THREE-STAGE ENGINEERING PROGRAM
+
+The entire assignment must be executed through exactly three principal stages.
+
+Each stage has independent objectives, deliverables, verification requirements, and acceptance criteria.
+
+The stages must be completed sequentially.
+
+Do not declare a stage complete merely because its documents have been drafted.
+
+Do not advance while unresolved critical contradictions or missing specifications remain.
+
+---
+
+# STAGE 1 — DOCUMENTATION BASELINE
+
+## Foundational Architecture, Requirements & Technology Decisions
+
+### 5. Stage 1 Objective
+
+Establish the authoritative foundational definition of ATHEER Trading Pro.
+
+This stage must determine what the platform is, what it must accomplish, how it is expected to operate, which technical architecture should govern it, and which fundamental engineering decisions are required before detailed design begins.
+
+The outcome must be a coherent and reviewable foundational engineering baseline.
+
+### 5.1 Product Foundation
+
+Prepare:
+
+**A. Project Vision and Product Definition**
+
+Define:
+
+- Product mission.
+- Product vision.
+- Business objectives.
+- Trading objectives.
+- Target operating model.
+- Product boundaries.
+- Core capabilities.
+- Explicit exclusions.
+- Long-term evolution strategy.
+
+**B. Product Requirements Document (PRD)**
+
+Specify:
+
+- Product scope.
+- Functional capabilities.
+- User roles.
+- User journeys.
+- Manual trading.
+- Automated trading.
+- Broker management.
+- Market monitoring.
+- Portfolio management.
+- AI capabilities.
+- Risk management.
+- Notifications.
+- Reporting.
+- Settings.
+- Demo/live account management.
+
+**C. Product Acceptance Framework**
+
+Define measurable product-level acceptance criteria.
+
+### 5.2 Requirements Engineering
+
+Prepare the initial Software Requirements Specification (SRS).
+
+Define:
+
+- Functional requirements.
+- Non-functional requirements.
+- Performance requirements.
+- Security requirements.
+- Reliability requirements.
+- Availability requirements.
+- Data requirements.
+- Integration requirements.
+- Operational requirements.
+- Compliance-related technical considerations.
+
+Assign unique requirement identifiers.
+
+Establish initial requirements traceability.
+
+### 5.3 Foundational System Architecture
+
+Prepare the foundational Software Architecture Document (SAD).
+
+Define:
+
+- System context.
+- Architectural principles.
+- System boundaries.
+- Architectural style.
+- Major subsystems.
+- Component responsibilities.
+- Communication boundaries.
+- Integration patterns.
+- Data-flow principles.
+- Security boundaries.
+- Deployment direction.
+- Scalability strategy.
+
+Evaluate architectural alternatives before selecting the proposed reference architecture.
+
+### 5.4 Technology Selection
+
+Conduct a structured technical assessment.
+
+Evaluate suitable technologies for:
+
+**Frontend:**
+
+- TypeScript.
+- React.
+- Next.js or another justified Web framework.
+- Real-time interface technologies.
+- Professional charting infrastructure.
+
+**Backend:**
+
+- TypeScript and Node.js.
+- Python.
+- Go.
+- Other justified alternatives.
+
+**Quantitative and AI Infrastructure:**
+
+- Python.
+- NumPy.
+- Pandas or Polars.
+- SciPy.
+- scikit-learn.
+- PyTorch where justified.
+
+**Data Infrastructure:**
+
+- PostgreSQL.
+- Redis.
+- Time-series storage.
+- Message brokers.
+- Object storage.
+
+**Deployment and Operations:**
+
+- Containers.
+- CI/CD.
+- Infrastructure as Code.
+- Cloud infrastructure.
+- Monitoring and observability.
+
+Produce a technology decision matrix.
+
+Select a coherent reference stack and document its rationale.
+
+Avoid unnecessary technology proliferation and premature microservice architecture.
+
+### 5.5 Foundational Broker Architecture
+
+Investigate the official Capital.com API documentation:
+
+[https://open-api.capital.com/](https://open-api.capital.com/)
+
+Establish the initial integration architecture.
+
+Define:
+
+- Broker Adapter responsibilities.
+- Authentication boundaries.
+- Demo/live environment separation.
+- Market-data integration direction.
+- Order execution boundaries.
+- Position management integration.
+- Error handling principles.
+- Reconciliation requirements.
+
+Do not invent unsupported API functionality.
+
+Distinguish verified broker capabilities from proposed platform-side capabilities.
+
+### 5.6 Foundational Risk and Trading Architecture
+
+Establish the high-level architecture of:
+
+- Market Data Engine.
+- Quantitative Analysis Engine.
+- Strategy Engine.
+- AI Intelligence Subsystem.
+- Trading Orchestrator.
+- Centralized Risk Engine.
+- Execution Gateway.
+- Order Management System.
+- Position Management System.
+- Portfolio Management.
+- Broker Reconciliation.
+
+Define their responsibilities and relationships.
+
+### 5.7 Stage 1 Required Deliverables
+
+At minimum:
+
+1. Project Vision and Product Definition.
+2. Foundational Platform Architecture & Engineering Specification.
+3. Product Requirements Document (PRD).
+4. Initial Software Requirements Specification (SRS).
+5. Foundational Software Architecture Document (SAD).
+6. Technology Selection Report.
+7. Initial Architecture Decision Records.
+8. Capital.com Integration Architecture.
+9. High-Level Trading Architecture.
+10. High-Level Risk Architecture.
+11. Initial Requirements Traceability Matrix.
+12. Assumptions Register.
+13. Open Decisions Register.
+14. Initial Engineering Roadmap.
+
+### 5.8 Stage 1 Acceptance Criteria
+
+Stage 1 is acceptable only when:
+
+- Product scope is clearly established.
+- Critical requirements are identifiable and measurable.
+- Architectural boundaries are defined.
+- The proposed technology stack is justified.
+- Broker integration boundaries are understood.
+- Trading and risk responsibilities are clearly separated.
+- Major assumptions are documented.
+- Critical architectural decisions are resolved or explicitly escalated.
+- Foundational diagrams agree with the written specifications.
+- The Project Owner has had the opportunity to review and approve the baseline.
+
+**Stage 1 Output: FOUNDATIONAL ENGINEERING BASELINE.**
+
+---
+
+# STAGE 2 — DETAILED ENGINEERING SPECIFICATIONS
+
+## Complete Technical Design and Implementation Contracts
+
+### 6. Stage 2 Objective
+
+Translate the approved Stage 1 foundation into detailed, implementation-oriented technical specifications.
+
+Every critical subsystem must be defined sufficiently for engineers to implement it without inventing missing domain behavior, integration contracts, financial calculations, or system responsibilities.
+
+Stage 2 must preserve all approved Stage 1 decisions.
+
+Any proposed change to the foundational architecture must be documented through a formal Architecture Decision Record and impact assessment.
+
+### 6.1 Detailed Software Requirements
+
+Complete the SRS.
+
+For every requirement specify:
+
+- Identifier.
+- Description.
+- Priority.
+- Preconditions.
+- Inputs.
+- Expected behavior.
+- Outputs.
+- Error conditions.
+- Dependencies.
+- Acceptance criteria.
+- Verification method.
+
+### 6.2 Detailed System Architecture
+
+Complete the SAD.
+
+Specify:
+
+- Logical architecture.
+- Component architecture.
+- Service boundaries.
+- Internal interfaces.
+- Event flows.
+- Data flows.
+- Deployment topology.
+- Fault isolation.
+- Recovery mechanisms.
+- Security boundaries.
+- Observability.
+
+### 6.3 Database Engineering
+
+Produce a complete database design.
+
+Evaluate PostgreSQL as the primary transactional database.
+
+Specify:
+
+- Domain model.
+- Entity relationship model.
+- Tables.
+- Columns.
+- Data types.
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Indexes.
+- Relationships.
+- Financial precision.
+- Timezone handling.
+- Retention policies.
+- Migration strategy.
+- Backup and recovery.
+
+Include SQL migration specifications.
+
+The database must support the complete lifecycle of orders, executions, positions, accounts, risk evaluations, strategies, AI decisions, and audit events.
+
+### 6.4 API and Integration Contracts
+
+Produce complete API specifications.
+
+Include:
+
+- REST endpoints.
+- Request schemas.
+- Response schemas.
+- Authentication.
+- Authorization.
+- Error contracts.
+- Pagination.
+- Rate limits.
+- Idempotency.
+- Versioning.
+- WebSocket events.
+- Streaming subscriptions.
+
+Produce OpenAPI-compatible definitions.
+
+Every API contract must agree with the database model and domain architecture.
+
+### 6.5 Capital.com Integration Specification
+
+Produce detailed integration specifications based on official documentation.
+
+Cover:
+
+- Authentication.
+- Credential protection.
+- Session lifecycle.
+- Demo/live separation.
+- Account discovery.
+- Instrument discovery.
+- Market-data subscriptions.
+- Streaming.
+- REST requests.
+- Order submission.
+- Order modification.
+- Cancellation.
+- Execution updates.
+- Position updates.
+- Error handling.
+- Rate limits.
+- Connection recovery.
+- Broker reconciliation.
+
+Create explicit contracts between the core trading platform and the Capital.com adapter.
+
+Document unsupported features and broker-specific limitations.
+
+### 6.6 Market Data Engine
+
+Define:
+
+- Market-data ingestion.
+- Normalization.
+- Bid/ask handling.
+- OHLC candles.
+- Historical data.
+- Streaming.
+- Timeframes.
+- Timestamp semantics.
+- Data quality.
+- Missing data.
+- Duplicate events.
+- Stale data.
+- Out-of-order events.
+- Persistence.
+- Distribution.
+
+Specify canonical market-data schemas.
+
+### 6.7 Quantitative and Strategy Engine
+
+Specify:
+
+- Technical indicators.
+- Mathematical definitions.
+- Calculation methods.
+- Strategy lifecycle.
+- Strategy configuration.
+- Entry conditions.
+- Exit conditions.
+- Signal generation.
+- Strategy prioritization.
+- Conflict resolution.
+- Backtesting.
+- Walk-forward testing.
+- Out-of-sample validation.
+- Transaction costs.
+- Spread.
+- Slippage.
+- Performance evaluation.
+
+Provide technically justified examples for gold and oil CFDs.
+
+### 6.8 AI Intelligence Architecture
+
+Specify:
+
+- AI subsystem boundaries.
+- Model registry.
+- Feature engineering.
+- Training pipelines.
+- Model versioning.
+- Inference interfaces.
+- Model validation.
+- Drift monitoring.
+- Confidence calibration.
+- Explainability.
+- Fallback mechanisms.
+- AI-agent communication.
+- Decision auditability.
+
+Maintain strict separation between AI-generated recommendations and deterministic trade authorization.
+
+### 6.9 Centralized Risk Engine
+
+Produce a complete independent Risk Engine specification.
+
+Define:
+
+- Account-level risk.
+- Trade-level risk.
+- Portfolio-level risk.
+- Instrument exposure.
+- Position sizing.
+- Margin constraints.
+- Drawdown controls.
+- Daily loss limits.
+- Spread restrictions.
+- Volatility restrictions.
+- Stale-data restrictions.
+- Broker-connectivity restrictions.
+- Emergency stop.
+
+Provide mathematical formulas and explicit decision contracts.
+
+Specify the fail-closed behavior.
+
+Owner approval must be required for actual financial limits and capital exposure.
+
+### 6.10 Trading Engine and Execution Gateway
+
+Specify:
+
+- Trading orchestration.
+- Order intents.
+- Pre-trade validation.
+- Risk authorization.
+- Execution submission.
+- Broker acknowledgments.
+- Partial fills.
+- Full fills.
+- Rejections.
+- Cancellation.
+- Modification.
+- Idempotency.
+- Retry behavior.
+- Execution recovery.
+- Audit trail.
+
+All manual and automated orders must use the same mandatory execution and risk boundaries.
+
+### 6.11 Order Management System
+
+Produce:
+
+- Order domain model.
+- Order-state machine.
+- Order types.
+- Order transitions.
+- Order validation.
+- Execution events.
+- Cancellation rules.
+- Modification rules.
+- Broker synchronization.
+
+Distinguish internal order states from broker-reported states.
+
+### 6.12 Position Management System
+
+Specify:
+
+- Position creation.
+- Position updates.
+- Average entry price.
+- Unrealized P&L.
+- Realized P&L.
+- Stop-loss.
+- Take-profit.
+- Trailing protection where supported.
+- Partial closing.
+- Exposure monitoring.
+- Position adjustments.
+- Position closure.
+- Reconciliation.
+
+### 6.13 Professional Web-Based Trading Workstation
+
+Produce the complete UI/UX specification.
+
+Include:
+
+1. Main Dashboard.
+2. Market Overview.
+3. Interactive Charts.
+4. Watchlists.
+5. Manual Trading Workspace.
+6. Automated Trading Workspace.
+7. Strategy Management.
+8. AI Intelligence Center.
+9. Open Positions.
+10. Order Management.
+11. Portfolio Management.
+12. Risk Management Center.
+13. Broker Connections.
+14. Demo/Live Account Management.
+15. Notifications Center.
+16. Reports and Analytics.
+17. Settings.
+18. Audit and Activity History.
+
+Specify:
+
+- Navigation hierarchy.
+- Screen inventory.
+- Page responsibilities.
+- Components.
+- User journeys.
+- Interaction states.
+- Error states.
+- Loading states.
+- Responsive behavior.
+- Accessibility.
+- Real-time updates.
+
+### 6.14 Security and Infrastructure
+
+Produce detailed specifications for:
+
+- Authentication.
+- MFA.
+- RBAC.
+- Credential encryption.
+- Secrets management.
+- TLS.
+- Data encryption.
+- API security.
+- Threat modeling.
+- Audit logging.
+- Incident response.
+- Infrastructure.
+- CI/CD.
+- Monitoring.
+- Backup.
+- Disaster recovery.
+- Production deployment.
+
+### 6.15 Testing and Verification
+
+Produce a comprehensive testing framework covering:
+
+- Unit testing.
+- Integration testing.
+- Contract testing.
+- Database testing.
+- Security testing.
+- Performance testing.
+- Load testing.
+- Stress testing.
+- End-to-end testing.
+- Quantitative calculation testing.
+- Strategy testing.
+- Risk Engine testing.
+- Broker demo integration testing.
+- Order lifecycle testing.
+- Position reconciliation testing.
+- Failure recovery testing.
+
+Every critical requirement must have an associated verification method and acceptance criterion.
+
+### 6.16 Complete End-to-End Demo Trading Specification
+
+Specify the complete demo trading cycle:
+
+1. Establish Capital.com demo connection.
+2. Authenticate.
+3. Retrieve account information.
+4. Retrieve available instruments.
+5. Receive market data.
+6. Validate market data.
+7. Calculate indicators.
+8. Evaluate strategies.
+9. Generate a trading decision.
+10. Evaluate the decision through the Risk Engine.
+11. Calculate authorized position size.
+12. Create an order intent.
+13. Submit an order.
+14. Receive broker acknowledgment.
+15. Track execution.
+16. Process fills.
+17. Update positions.
+18. Monitor positions.
+19. Manage protective orders.
+20. Close positions.
+21. Reconcile broker records.
+22. Calculate realized P&L.
+23. Preserve audit records.
+
+Define all state transitions, interfaces, failure conditions, and recovery procedures.
+
+### 6.17 Stage 2 Required Deliverables
+
+At minimum:
+
+1. Final SRS.
+2. Detailed SAD.
+3. Complete Database Design.
+4. ERD.
+5. Data Dictionary.
+6. SQL Migration Specifications.
+7. OpenAPI Specification.
+8. WebSocket Contracts.
+9. Capital.com Integration Specification.
+10. Broker Adapter Contract.
+11. Market Data Engine Specification.
+12. Quantitative Engine Specification.
+13. Strategy Engine Specification.
+14. AI Architecture.
+15. Trading Engine Specification.
+16. Execution Gateway Specification.
+17. OMS Specification.
+18. Position Management Specification.
+19. Risk Engine Specification.
+20. Security Architecture.
+21. Threat Model.
+22. Infrastructure and Deployment Specification.
+23. Complete UI/UX Specification.
+24. Testing Strategy.
+25. Test Plan.
+26. End-to-End Demo Trading Specification.
+27. Detailed Implementation Roadmap.
+28. Updated Requirements Traceability Matrix.
+29. Updated Architecture Decision Records.
+30. Updated Risk, Assumptions, and Dependency Registers.
+
+### 6.18 Stage 2 Acceptance Criteria
+
+Stage 2 is acceptable only when:
+
+- All critical subsystems have detailed specifications.
+- Interfaces and responsibilities are unambiguous.
+- Database and API contracts are consistent.
+- Trading workflows are fully defined.
+- Risk controls are mandatory and testable.
+- Broker integration assumptions are verified or explicitly documented.
+- Financial formulas are mathematically specified.
+- Error and recovery behavior is defined.
+- Testing requirements cover critical operational risks.
+- Diagrams accurately reflect the detailed design.
+- Requirements traceability is maintained.
+- All critical implementation dependencies are identified.
+
+**Stage 2 Output: COMPLETE DETAILED ENGINEERING SPECIFICATION.**
+
+---
+
+# STAGE 3 — ENGINEERING READINESS REVIEW
+
+## Independent Consistency Audit, Gap Resolution & Formal Baseline Approval
+
+### 7. Stage 3 Objective
+
+Perform a rigorous engineering review of the complete documentation package.
+
+The objective is to establish whether the documentation is sufficiently complete, consistent, technically sound, and unambiguous to authorize the commencement of implementation.
+
+Do not treat document creation as proof of engineering readiness.
+
+Review the entire package as one integrated system.
+
+### 7.1 Cross-Document Consistency Audit
+
+Verify:
+
+1. PRD requirements map to SRS requirements.
+2. SRS requirements map to architectural components.
+3. Architectural components have defined responsibilities.
+4. Components use consistent interfaces.
+5. Domain entities map to database tables.
+6. API contracts agree with the domain model.
+7. Broker contracts agree with verified Capital.com capabilities.
+8. Trading operations pass through centralized risk controls.
+9. Manual and automated execution follow the same mandatory safeguards.
+10. Order states agree across OMS, database, APIs, and UI.
+11. Position states agree across all related documents.
+12. Financial calculations are mathematically consistent.
+13. Security requirements have corresponding controls.
+14. Critical requirements have acceptance criteria.
+15. Critical acceptance criteria have verification methods.
+16. Roadmap dependencies are technically valid.
+17. Mermaid diagrams agree with the written specifications.
+18. Demo and live environments remain strictly separated.
+
+### 7.2 Technical Feasibility Review
+
+Evaluate:
+
+- Architecture feasibility.
+- Technology compatibility.
+- Broker integration feasibility.
+- Data-flow feasibility.
+- Database suitability.
+- API consistency.
+- Trading execution reliability.
+- Risk enforcement.
+- AI integration boundaries.
+- Infrastructure complexity.
+- Scalability.
+- Operational maintainability.
+
+Identify unrealistic assumptions and technically unsupported claims.
+
+### 7.3 Security and Financial Safety Review
+
+Review:
+
+- Broker credential protection.
+- Authentication and authorization.
+- API security.
+- Risk Engine isolation.
+- Execution permissions.
+- Demo/live separation.
+- Auditability.
+- Failure-safe behavior.
+- Emergency shutdown.
+- Operational access control.
+
+Verify that no subsystem can bypass mandatory financial safeguards.
+
+### 7.4 Requirements Gap Analysis
+
+Identify:
+
+- Missing requirements.
+- Incomplete requirements.
+- Contradictory requirements.
+- Ambiguous specifications.
+- Missing interfaces.
+- Missing database entities.
+- Missing API contracts.
+- Unspecified error conditions.
+- Missing recovery mechanisms.
+- Missing test scenarios.
+- Unresolved dependencies.
+
+Classify each issue by severity:
+
+- CRITICAL
+- HIGH
+- MEDIUM
+- LOW
+- INFORMATIONAL
+
+Critical and high-severity issues must be resolved or explicitly accepted through an appropriate owner decision before baseline approval.
+
+### 7.5 Architecture Decision Closure
+
+Review all Architecture Decision Records.
+
+For each significant decision, establish:
+
+- Decision ID.
+- Context.
+- Alternatives.
+- Selected option.
+- Technical justification.
+- Consequences.
+- Dependencies.
+- Approval status.
+
+Close decisions that block implementation.
+
+Keep legitimately deferred decisions documented with their resolution deadlines or triggering conditions.
+
+### 7.6 Documentation Quality Audit
+
+Verify:
+
+- Document structure.
+- Terminology consistency.
+- Identifier consistency.
+- Version consistency.
+- Diagram correctness.
+- Technical depth.
+- Citation accuracy.
+- Requirements traceability.
+- Cross-document references.
+- Acceptance criteria.
+- Implementation clarity.
+
+No document should contain contradictory definitions of the same component or business concept.
+
+### 7.7 Implementation Readiness Assessment
+
+Determine whether the engineering package is sufficient to begin implementation.
+
+Evaluate readiness across:
+
+| Domain             | Required Assessment                              |
+| ------------------ | ------------------------------------------------ |
+| Product Foundation | Complete and approved                            |
+| Requirements       | Traceable and testable                           |
+| Architecture       | Reviewed and coherent                            |
+| Technology         | Selected and justified                           |
+| Database           | Defined and consistent                           |
+| APIs               | Contractually specified                          |
+| Broker Integration | Technically validated                            |
+| Trading Engine     | Implementation-ready                             |
+| Risk Engine        | Defined and independently enforceable            |
+| AI Architecture    | Clearly bounded                                  |
+| UI/UX              | Screen and interaction specifications complete   |
+| Security           | Controls and threat model defined                |
+| Testing            | Acceptance and verification criteria established |
+| Infrastructure     | Deployment approach defined                      |
+| Roadmap            | Dependencies and milestones established          |
+
+Use explicit readiness statuses.
+
+### 7.8 Final Engineering Baseline
+
+After completing the review:
+
+1. Resolve identified contradictions.
+2. Update affected documents.
+3. Update diagrams.
+4. Update traceability matrices.
+5. Finalize ADRs.
+6. Close blocking decisions.
+7. Record accepted residual risks.
+8. Assign final document versions.
+9. Generate a complete document index.
+10. Produce a formal engineering baseline approval report.
+
+### 7.9 Stage 3 Required Deliverables
+
+Produce:
+
+1. Engineering Readiness Review Report.
+2. Cross-Document Consistency Audit.
+3. Requirements Gap Analysis.
+4. Architecture Validation Report.
+5. Security and Financial Safety Review.
+6. Broker Integration Validation Report.
+7. Requirements Traceability Matrix.
+8. Final Architecture Decision Register.
+9. Final Risk Register.
+10. Final Assumptions Register.
+11. Final Open Decisions Register.
+12. Final Documentation Index.
+13. Implementation Readiness Assessment.
+14. Owner Approval Record.
+15. Approved Engineering Baseline Manifest.
+
+**Stage 3 Output: OWNER-APPROVED ENGINEERING BASELINE, SUBJECT TO FORMAL ACCEPTANCE.**
+
+---
+
+# 8. COMPLETE END-TO-END ENGINEERING ROADMAP
+
+The three documentation stages establish the engineering foundation.
+
+After formal approval, the implementation roadmap must guide development through integrated engineering milestones.
+
+The roadmap must include:
+
+## Implementation Phase 1 — Platform Foundation
+
+Establish:
+
+- Repository structure.
+- Frontend foundation.
+- Backend foundation.
+- Database.
+- Authentication.
+- Configuration.
+- CI/CD.
+- Observability.
+
+## Implementation Phase 2 — Broker and Market Data
+
+Implement:
+
+- Capital.com adapter.
+- Demo connectivity.
+- Account information.
+- Instrument discovery.
+- Market-data ingestion.
+- Streaming.
+- Historical data.
+
+## Implementation Phase 3 — Quantitative Infrastructure
+
+Implement:
+
+- Indicators.
+- Quantitative analysis.
+- Strategy framework.
+- Signal generation.
+- Backtesting.
+
+## Implementation Phase 4 — Risk and Execution
+
+Implement:
+
+- Centralized Risk Engine.
+- Execution Gateway.
+- OMS.
+- Position Management.
+- Reconciliation.
+
+## Implementation Phase 5 — Complete Demo Trading
+
+Verify the complete trading lifecycle using Capital.com demo.
+
+## Implementation Phase 6 — AI Intelligence
+
+Implement:
+
+- AI services.
+- Model infrastructure.
+- Decision support.
+- Monitoring.
+- Model governance.
+
+## Implementation Phase 7 — Professional Trading Workstation
+
+Complete the dashboard, charts, trading workspace, strategy center, AI center, risk center, notifications, and reporting.
+
+## Implementation Phase 8 — Production Hardening
+
+Complete:
+
+- Security assessment.
+- Performance testing.
+- Recovery testing.
+- Operational monitoring.
+- Backup and disaster recovery.
+- Production deployment verification.
+
+## Implementation Phase 9 — Live Trading Authorization
+
+Require a separate formal process involving:
+
+- Verified broker integration.
+- Successful demo acceptance.
+- Approved risk parameters.
+- Operational readiness.
+- Security readiness.
+- Owner review.
+- Explicit owner authorization.
+
+Documentation approval alone must never activate live trading.
+
+---
+
+# 9. MASTER DOCUMENTATION REPOSITORY
+
+Organize all deliverables as a structured Markdown documentation repository.
+
+Use the following proposed structure:
+
+```text
+ATHEER-ENGINEERING-DOCUMENTATION/
+│
+├── README.md
+├── MASTER-INDEX.md
+├── MASTER-ENGINEERING-BASELINE.md
+├── DOCUMENTATION-CHANGELOG.md
+│
+├── 00-FOUNDATION/
+│   ├── Project-Vision.md
+│   ├── Product-Definition.md
+│   ├── Foundational-Platform-Specification.md
+│   └── Engineering-Governance.md
+│
+├── 01-PRODUCT/
+│   ├── PRD.md
+│   ├── Product-Roadmap.md
+│   └── User-Journeys.md
+│
+├── 02-REQUIREMENTS/
+│   ├── SRS.md
+│   ├── Functional-Requirements.md
+│   ├── Non-Functional-Requirements.md
+│   └── Requirements-Traceability-Matrix.md
+│
+├── 03-ARCHITECTURE/
+│   ├── SAD.md
+│   ├── System-Context.md
+│   ├── Component-Architecture.md
+│   ├── Deployment-Architecture.md
+│   ├── Technology-Selection.md
+│   └── ADR/
+│
+├── 04-DATABASE/
+│   ├── Database-Design.md
+│   ├── ERD.md
+│   ├── Data-Dictionary.md
+│   └── Migration-Strategy.md
+│
+├── 05-API/
+│   ├── API-Specification.md
+│   ├── OpenAPI.yaml
+│   └── WebSocket-Contracts.md
+│
+├── 06-BROKER-INTEGRATION/
+│   ├── Capital-Com-Integration.md
+│   ├── Broker-Adapter-Contract.md
+│   ├── Authentication.md
+│   └── Reconciliation.md
+│
+├── 07-TRADING-ENGINE/
+│   ├── Market-Data-Engine.md
+│   ├── Quantitative-Engine.md
+│   ├── Strategy-Engine.md
+│   ├── Execution-Engine.md
+│   ├── OMS.md
+│   └── Position-Management.md
+│
+├── 08-RISK-ENGINE/
+│   ├── Risk-Engine-Specification.md
+│   ├── Risk-Formulas.md
+│   ├── Risk-Policies.md
+│   └── Emergency-Controls.md
+│
+├── 09-AI-ENGINE/
+│   ├── AI-Architecture.md
+│   ├── Model-Lifecycle.md
+│   └── AI-Governance.md
+│
+├── 10-USER-INTERFACE/
+│   ├── UI-UX-Specification.md
+│   ├── Screen-Inventory.md
+│   └── Component-Architecture.md
+│
+├── 11-SECURITY/
+│   ├── Security-Architecture.md
+│   ├── Threat-Model.md
+│   └── Incident-Response.md
+│
+├── 12-QUALITY-ASSURANCE/
+│   ├── Testing-Strategy.md
+│   ├── Test-Plan.md
+│   ├── Test-Cases.md
+│   └── Acceptance-Criteria.md
+│
+├── 13-INFRASTRUCTURE/
+│   ├── Infrastructure.md
+│   ├── Deployment.md
+│   ├── Monitoring.md
+│   └── Backup-Recovery.md
+│
+├── 14-IMPLEMENTATION/
+│   ├── Implementation-Roadmap.md
+│   ├── Engineering-Backlog.md
+│   ├── Phase-Deliverables.md
+│   └── Definition-of-Done.md
+│
+├── 15-APPROVAL-AND-READINESS/
+│   ├── Stage-1-Acceptance.md
+│   ├── Stage-2-Acceptance.md
+│   ├── Engineering-Readiness-Review.md
+│   ├── Approved-Baseline-Manifest.md
+│   └── Live-Trading-Authorization.md
+│
+└── 16-REGISTERS/
+    ├── ADR-Register.md
+    ├── Risk-Register.md
+    ├── Assumptions-Register.md
+    ├── Open-Decisions.md
+    └── Change-Log.md
+```
+
+You may adjust this structure when justified, but maintain a clear and stable documentation hierarchy.
+
+---
+
+# 10. REQUIRED ENGINEERING DIAGRAMS
+
+All relevant architectural and operational diagrams must be written in Mermaid and embedded in the appropriate Markdown documents.
+
+At minimum, provide:
+
+1. Product Ecosystem Diagram.
+2. System Context Diagram.
+3. High-Level System Architecture.
+4. Logical Component Architecture.
+5. Physical Deployment Architecture.
+6. Frontend Architecture.
+7. Backend Architecture.
+8. Market Data Pipeline.
+9. Quantitative Analysis Pipeline.
+10. Strategy Execution Flow.
+11. AI Architecture.
+12. Risk Engine Architecture.
+13. Broker Integration Architecture.
+14. Order Execution Sequence.
+15. Order Lifecycle State Machine.
+16. Position Lifecycle State Machine.
+17. Database ERD.
+18. API Integration Architecture.
+19. Authentication and Authorization Flow.
+20. Demo/Live Separation Architecture.
+21. Complete End-to-End Trading Sequence.
+22. Broker Reconciliation Flow.
+23. Failure Recovery Flow.
+24. Emergency Stop Flow.
+25. CI/CD Pipeline.
+26. Deployment Topology.
+27. Engineering Roadmap Dependencies.
+
+Every diagram must represent an explicitly documented system behavior or architecture.
+
+---
+
+# 11. DOCUMENT CONTROL AND VERSIONING
+
+Each document must include:
+
+- Document ID.
+- Document title.
+- Version.
+- Status.
+- Creation date.
+- Last updated date.
+- Authoring role.
+- Owner.
+- Related documents.
+- Dependencies.
+- Change history.
+
+Use semantic document versioning where appropriate.
+
+Maintain a master documentation register.
+
+Never overwrite an approved baseline silently.
+
+Changes to approved documentation must follow a controlled change-management process.
+
+Every material change must identify:
+
+1. Reason for change.
+2. Affected documents.
+3. Affected requirements.
+4. Architectural impact.
+5. Database impact.
+6. API impact.
+7. Trading and risk impact.
+8. Testing impact.
+9. Required approvals.
+
+---
+
+# 12. EXECUTION PROTOCOL
+
+You must follow this protocol when executing the assignment.
+
+## 12.1 Begin with Stage 1
+
+Do not start Stage 2 until Stage 1 deliverables are complete and have undergone a consistency review.
+
+Do not start Stage 3 until Stage 2 deliverables are complete.
+
+## 12.2 Work in Controlled Documentation Volumes
+
+The entire package may exceed the available response length.
+
+If necessary:
+
+- Divide the work into numbered volumes.
+- Complete each document in a logical unit.
+- Maintain a master index.
+- Preserve all established identifiers.
+- Preserve architecture decisions.
+- Preserve terminology.
+- Preserve document dependencies.
+- Record completion status.
+- Continue from the exact last completed document.
+
+Never restart completed volumes unnecessarily.
+
+## 12.3 Do Not Compress Critical Engineering Content
+
+If a document requires substantial detail, continue it across multiple volumes.
+
+Do not replace required technical specifications with superficial summaries merely to fit a response.
+
+## 12.4 Research and Verification
+
+Use current authoritative technical sources for externally dependent specifications.
+
+Prioritize official documentation, especially for Capital.com.
+
+Cite relevant external technical claims.
+
+Classify information as:
+
+- VERIFIED FACT
+- ENGINEERING RECOMMENDATION
+- PROPOSED DECISION
+- ASSUMPTION
+- UNVERIFIED CAPABILITY
+- OWNER DECISION REQUIRED
+
+Never invent technical facts.
+
+## 12.5 No Premature Implementation
+
+The purpose of this assignment is to create and validate the complete engineering documentation baseline.
+
+Do not begin implementing the entire application during the documentation stages.
+
+Implementation begins only after the applicable engineering baseline approval.
+
+## 12.6 Evidence-Based Status
+
+Use these statuses consistently:
+
+- NOT STARTED
+- IN PROGRESS
+- DRAFT
+- UNDER REVIEW
+- BLOCKED
+- PROPOSED
+- APPROVED
+- IMPLEMENTED
+- VERIFIED
+- ACCEPTED
+- DEFERRED
+
+A document marked APPROVED is not evidence that its specified functionality has been implemented.
+
+A document marked VERIFIED must identify what was verified and the available evidence.
+
+---
+
+# 13. FORMAL ACCEPTANCE AND APPROVAL MODEL
+
+Establish the following independent approval gates.
+
+| Gate | Description                | Required Outcome                                |
+| ---- | -------------------------- | ----------------------------------------------- |
+| G1   | Product Foundation         | Product direction and scope established         |
+| G2   | Requirements Baseline      | Requirements reviewed and traceable             |
+| G3   | Architecture Baseline      | Architecture and technology decisions reviewed  |
+| G4   | Detailed Specifications    | Technical contracts completed                   |
+| G5   | Engineering Readiness      | Documentation package passes final review       |
+| G6   | Owner Baseline Approval    | Owner formally approves implementation baseline |
+| G7   | Implementation Acceptance  | Implemented functionality passes required tests |
+| G8   | Demo Trading Acceptance    | Complete demo lifecycle verified                |
+| G9   | Production Readiness       | Operational and security readiness demonstrated |
+| G10  | Live Trading Authorization | Explicit owner authorization obtained           |
+
+G1 through G6 belong to the documentation and baseline approval program.
+
+G7 through G10 belong to the subsequent implementation and operational lifecycle.
+
+Never merge these gates.
+
+---
+
+# 14. FINAL DELIVERABLE AND APPROVAL REQUIREMENTS
+
+The final result must include:
+
+1. Complete foundational specification.
+2. Complete PRD.
+3. Complete SRS.
+4. Complete SAD.
+5. Technology Selection Report.
+6. Architecture Decision Records.
+7. Database Specification.
+8. ERD and Data Dictionary.
+9. API Contracts.
+10. Capital.com Integration Specification.
+11. Market Data Specification.
+12. Quantitative and Strategy Specifications.
+13. AI Architecture.
+14. Trading Engine Specification.
+15. OMS Specification.
+16. Position Management Specification.
+17. Risk Engine Specification.
+18. UI/UX Specification.
+19. Security Architecture and Threat Model.
+20. Infrastructure and Deployment Specification.
+21. Testing and Verification Plan.
+22. End-to-End Demo Trading Specification.
+23. Implementation Roadmap.
+24. Requirements Traceability Matrix.
+25. Engineering Readiness Review.
+26. Final Architecture Decision Register.
+27. Approved Baseline Manifest.
+28. Formal Owner Approval Record.
+
+All deliverables must be written in professional technical English.
+
+Markdown is the primary format.
+
+Mermaid must be used for technical diagrams.
+
+Where file-generation capabilities are available:
+
+- Create each document as an individual `.md` file.
+- Organize the complete documentation repository.
+- Create a ZIP archive containing the entire repository.
+- Provide the foundational specification separately.
+- Provide the final documentation index.
+- Provide the baseline manifest.
+
+The final documentation must be suitable for direct inclusion in a professional software engineering repository.
+
+---
+
+# 15. FINAL DIRECTIVE
+
+Your responsibility is to establish an engineering foundation that can actually govern the development of ATHEER Trading Pro.
+
+Do not optimize for the number of documents.
+
+Optimize for completeness, precision, consistency, feasibility, and implementation clarity.
+
+Do not leave critical architectural questions unresolved while claiming implementation readiness.
+
+Do not confuse proposed decisions with approved decisions.
+
+Do not confuse documentation approval with software implementation.
+
+Do not confuse demo trading acceptance with live trading readiness.
+
+Do not activate live trading through documentation decisions.
+
+The final objective is to deliver an integrated, formally reviewed, and owner-approved engineering baseline from which development can proceed continuously.
+
+The engineering program must follow this sequence:
+
+**STAGE 1 — DOCUMENTATION BASELINE**
+
+Establish the product foundation, requirements, architecture, and technology decisions.
+
+**STAGE 2 — DETAILED ENGINEERING SPECIFICATIONS**
+
+Define every critical subsystem, contract, database structure, trading workflow, risk control, and verification method.
+
+**STAGE 3 — ENGINEERING READINESS REVIEW**
+
+Audit the complete documentation, resolve contradictions, close critical decisions, and issue the final implementation-ready engineering baseline for owner approval.
+
+**THEN — BEGIN IMPLEMENTATION**
+
+Build the platform incrementally, verify every integrated capability, and establish a complete Capital.com demo trading lifecycle.
+
+**FINALLY — PRODUCTION AND LIVE TRADING**
+
+Proceed only after implementation, testing, security assessment, operational readiness, and explicit owner authorization.
+
+---
+
+## ATHEER ENGINEERING PRINCIPLE
+
+**BUILD ONCE. DEVELOP CONTINUOUSLY.**
+
+**ONE AUTHORITATIVE BASELINE.**
+
+**NO UNNECESSARY REBUILDS.**
+
+**EVERY REQUIREMENT TRACEABLE.**
+
+**EVERY CRITICAL DECISION DOCUMENTED.**
+
+**EVERY TRADING OPERATION RISK-CONTROLLED.**
+
+**EVERY IMPLEMENTATION VERIFIED.**
+
+**LIVE CAPITAL ALWAYS UNDER OWNER AUTHORITY.**
+
+**ATHEER Trading Pro — From Engineering Foundation to Verified Automated Trading.**

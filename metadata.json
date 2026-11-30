@@ -1,0 +1,8 @@
+{
+  "name": "ATHEER Trading Pro",
+  "description": "Private, owner-controlled, Web-Based algorithmic CFD trading workstation with Capital.com Demo/Live integration, centralized deterministic Risk Engine, OMS, quantitative strategies, and complete Stage 1-3 engineering baseline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
