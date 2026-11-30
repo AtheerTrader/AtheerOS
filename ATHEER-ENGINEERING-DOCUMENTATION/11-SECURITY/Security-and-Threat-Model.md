@@ -1,9 +1,25 @@
 # Security Architecture & Threat Model
 
-**Document ID:** ATP-SEC-001  
-**Version:** 1.0.0  
-**Status:** APPROVED  
-**Date:** 2026-11-30  
+**Document ID:** ATP-SEC-BASE  
+**Document Title:** Stage 1 Security Baseline Summary & Threat Overview  
+**Version:** 1.0.1  
+**Stage:** Stage 1 (Preserved Baseline — Extended in `ATP-SEC-001` & `ATP-TM-001`)  
+**Status:** PASSED (Technical Review; Pending Gate G6 Owner Approval)  
+**Creation Date:** 2026-11-30  
+**Last Updated Date:** 2026-11-30  
+**Authoring Role:** Cybersecurity Architect  
+**Owner:** Project Owner  
+**Source Baseline:** Stage 1 Foundation  
+**Related Documents:** `ATP-SEC-001`, `ATP-TM-001`, `ATP-S1B-001`  
+**Dependencies:** `ATP-VIS-001`  
+
+### Change History
+| Version | Date | Author | Summary |
+|---|---|---|---|
+| 1.0.0 | 2026-11-30 | Cybersecurity Architect | Initial Stage 1 security & threat overview. |
+| 1.0.1 | 2026-11-30 | Engineering Governance Lead | Deduplicated Document ID (`ATP-SEC-001` -> `ATP-SEC-BASE`) and added §23.2 metadata (`CHG-008`). |
+
+---
 
 ## 1. Security Controls
 

@@ -1,9 +1,25 @@
 # Testing Strategy & End-to-End Demo Trading Cycle
 
 **Document ID:** ATP-TST-001  
-**Version:** 1.0.0  
-**Status:** APPROVED  
-**Date:** 2026-11-30  
+**Document Title:** Stage 1 Initial QA Matrix & Demo Trading Cycle Overview  
+**Version:** 1.0.1  
+**Stage:** Stage 1 (Preserved Baseline — Extended in `ATP-TST-STRAT-001`, `ATP-TST-002`, `ATP-DEMO-001`)  
+**Status:** PASSED (Technical Review; Pending Gate G6 Owner Approval)  
+**Creation Date:** 2026-11-30  
+**Last Updated Date:** 2026-11-30  
+**Authoring Role:** Quality Engineering Lead  
+**Owner:** Project Owner  
+**Source Baseline:** Stage 1 Foundation  
+**Related Documents:** `ATP-TST-STRAT-001`, `ATP-TST-002`, `ATP-DEMO-001`  
+**Dependencies:** `ATP-PRD-001`  
+
+### Change History
+| Version | Date | Author | Summary |
+|---|---|---|---|
+| 1.0.0 | 2026-11-30 | Quality Engineering Lead | Initial Stage 1 `T-001..T-011` matrix. |
+| 1.0.1 | 2026-11-30 | Engineering Governance Lead | Stage 3 §23.2 metadata & Gate G6 honesty alignment (`CHG-008`); all `T-*` rows preserved. |
+
+---
 
 ## 1. Critical Risk & Execution Test Matrix
 

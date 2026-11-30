@@ -1,11 +1,25 @@
 # Project Vision, Product Definition & Engineering Governance
 
 **Document ID:** ATP-VIS-001  
-**Version:** 1.0.0  
-**Status:** APPROVED  
-**Date:** 2026-11-30  
+**Document Title:** Project Vision, Product Definition & Engineering Governance  
+**Version:** 1.0.1  
+**Stage:** Stage 1 (Preserved Baseline — Under Stage 3 / G6 Owner Review)  
+**Status:** PASSED (Technical Review; Pending Gate G6 Owner Approval)  
+**Creation Date:** 2026-11-30  
+**Last Updated Date:** 2026-11-30  
 **Authoring Role:** Chief Systems Architect  
 **Owner:** Project Owner  
+**Source Baseline:** Master Project Instructions & Governance  
+**Related Documents:** `ATP-PRD-001`, `ATP-S1B-001`, `ATP-OWNER-APP-001`  
+**Dependencies:** None  
+
+### Change History
+| Version | Date | Author | Summary |
+|---|---|---|---|
+| 1.0.0 | 2026-11-30 | Chief Systems Architect | Initial Stage 1 Project Vision and binding mandates. |
+| 1.0.1 | 2026-11-30 | Engineering Governance Lead | Stage 3 metadata & Gate G6 honesty alignment (`CHG-008`); core mandates preserved verbatim. |
+
+---
 
 ## 1. Official Platform Definition
 

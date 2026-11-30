@@ -45,7 +45,7 @@ Primary Reference: `https://open-api.capital.com/` (Inspected baseline captured 
 | 16. Position Close | `VERIFIED FACT` | `DELETE /api/v1/positions/{dealId}` | Queued `>= 120ms`, followed by reconcile (`IMPLEMENTED`) |
 | 17. Positions & Working Orders | `VERIFIED FACT` | `GET /api/v1/positions`, `GET /api/v1/workingorders` | Used by reconciliation & L3 E-Stop (`IMPLEMENTED` / `SPECIFIED`) |
 | 18. Working Order Cancel/Edit | `VERIFIED FACT` | `DELETE /api/v1/workingorders/{dealId}` / `PUT` | `SPECIFIED` for OMS cancellation & Level 3 E-Stop |
-| 19. Rate Limits | `VERIFIED FACT` | `10 req/s` REST; `1 order / 0.1s`; `1,000 Demo orders/hr` | Sliding-window + `120ms` queue + hourly counter (`IMPLEMENTED`) |
+| 19. Rate Limits | `VERIFIED FACT` | `10 req/s` REST; `1 req/s` `POST /session`; `1 order / 0.1s`; `1,000 Demo orders/hr` | Sliding-window + `120ms` queue + hourly counter (`IMPLEMENTED`) |
 | 20. Read-Only API Keys | `UNVERIFIED / UNSUPPORTED` | Capital.com single API key carries trading privileges | Mitigated by server-only key vault & owner auth |
 | 21. Full Level 2 Depth | `UNVERIFIED / UNSUPPORTED` | Only Top-of-Book `bid` / `ofr` documented in WS quotes | ATHEER assumes Top-of-Book spread only; no L2 DOM |
 | 22. Server-to-Server Order Idempotency Header | `UNVERIFIED / UNSUPPORTED` | No native `Idempotency-Key` header documented on `POST /positions` | Mitigated by `SUBMISSION_UNKNOWN` + reconciliation (`ADR-013`) |

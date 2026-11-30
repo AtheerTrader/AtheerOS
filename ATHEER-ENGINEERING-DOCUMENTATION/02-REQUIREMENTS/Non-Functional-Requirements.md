@@ -17,7 +17,7 @@
 | Version | Date | Author | Summary |
 |---|---|---|---|
 | 1.0.0 | 2026-11-30 | Chief Systems Architect | Stage 1 baseline `NFR-001..NFR-006`. |
-| 2.0.0 | 2026-11-30 | Chief Systems Architect | Full 19-attribute Stage 2 specification preserving `NFR-001..006` and adding `SEC-001..006`, `RSK-REQ-001..005`, `INT-REQ-001..005`, `OPS-REQ-001..004`. |
+| 2.0.0 | 2026-11-30 | Chief Systems Architect | Full 19-attribute Stage 2 specification preserving `NFR-001..006` and adding `SEC-001..006`, `RSK-REQ-001..005`, `INT-REQ-001..003`, `OPS-REQ-001..004`. |
 
 ---
 

@@ -2,9 +2,9 @@
 
 **Document ID:** ATP-TECH-001  
 **Document Title:** Technology Evaluation, Justification & Trade-Off Analysis  
-**Version:** 2.0.0  
+**Version:** 2.0.1  
 **Stage:** Stage 2 (Detailed Engineering Specifications)  
-**Status:** APPROVED (Stage 1 Core Stack Preserved)  
+**Status:** PASSED (Technical Review; Pending Gate G6 Owner Approval)  
 **Creation Date:** 2026-11-30  
 **Last Updated Date:** 2026-11-30  
 **Authoring Role:** Chief Systems Architect  
@@ -17,6 +17,7 @@
 | Version | Date | Author | Summary |
 |---|---|---|---|
 | 2.0.0 | 2026-11-30 | Chief Systems Architect | Materialized missing `Technology-Selection.md` referenced in Stage 1 index with explicit rationale, alternatives, and risks per governance §5. |
+| 2.0.1 | 2026-11-30 | Chief Systems Architect | Stage 3 Governance Remediation (`GAP-008`): Replaced premature `APPROVED` label with `PASSED (Technical Review; Pending Gate G6 Owner Approval)`. |
 
 ---
 

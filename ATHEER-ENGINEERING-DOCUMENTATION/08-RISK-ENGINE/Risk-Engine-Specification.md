@@ -2,9 +2,9 @@
 
 **Document ID:** ATP-RSK-001  
 **Document Title:** Centralized Fail-Closed Risk Engine & 9-Layer Evaluation Specification  
-**Version:** 2.0.0  
-**Stage:** Stage 2 (Detailed Engineering Specifications)  
-**Status:** SPECIFIED (Core Deterministic Risk Engine `IMPLEMENTED` in `src/server/riskEngine.ts`; Multi-Currency FX & Portfolio Peak Drawdown `SPECIFIED`)  
+**Version:** 2.1.0  
+**Stage:** Stage 2 / Stage 3 Remediated  
+**Status:** PASSED (Technical Review; Pending G6) — Core V1 `IMPLEMENTED`; `GAP-001..003` Hardening `SPECIFIED` (`WP-005`)  
 **Creation Date:** 2026-11-30  
 **Last Updated Date:** 2026-11-30  
 **Authoring Role:** Financial Risk Systems Architect  
@@ -18,6 +18,7 @@
 |---|---|---|---|
 | 1.0.0 | 2026-11-30 | Financial Risk Systems Architect | Stage 1 fail-closed pipeline, core formulas, and 5-level Emergency Stop table. |
 | 2.0.0 | 2026-11-30 | Financial Risk Systems Architect | Expanded into 9 risk evaluation layers, Architecture & Sequence Mermaid diagrams, complete fail-closed triggers, and linked mathematical/authorization/emergency volumes. |
+| 2.1.0 | 2026-11-30 | Financial Risk Systems Architect | Stage 3 Remediation (`GAP-001..003`): Added fail-closed `CURRENCY_MISMATCH_BLOCKED` pre-`WP-005` rule, unknown-order exposure lock (`SUBMISSION_UNKNOWN`/`RECONCILING` + `*_UNKNOWN` positions), and explicit V1 vs `WP-005` enforcement table. |
 
 ---
 
@@ -84,5 +85,17 @@ The Risk Engine **immediately rejects** (`REJECTED`) when any of the following c
 5. `risk_policies` record is missing or corrupted.
 6. Environment is `LIVE` without `allowLiveExecution && liveAuthorizedByOwner`.
 7. Emergency Stop `>= 2` (or `=== 1` for non-`MANUAL` intents).
-8. `stopLoss <= 0` or placed on invalid side of entry price.
-9. `client_order_id` / duplicate unresolved `SUBMISSION_UNKNOWN` exposure exists on execution.
+8. `stopLoss <= 0` or placed on invalid side of entry price (`STOP_LOSS_DIRECTION`), or closer than `minStopDistancePct` (`SPECIFIED` `WP-005`).
+9. **Currency Conversion Safety (`GAP-001`)**: Whenever `instrument.quote_currency !== account.currency` and no live, fresh (`<= maxDataAgeMs`) FX conversion rate `FX_{q->a}` is available, the Risk Engine **MUST fail closed** (`CURRENCY_MISMATCH_BLOCKED`) rather than defaulting `FX_{q->a} = 1.0`. (`SPECIFIED` `WP-005` — mandatory before non-USD CFD activation).
+10. **Unresolved Exposure & Transient Unknown States (`GAP-002`)**: Active concurrency and exposure checks **MUST** count positions in `('OPEN','OPENING','MODIFYING','OPENING_UNKNOWN','MODIFY_UNKNOWN','CLOSE_UNKNOWN')` and reject new entry intents on `(account_id, epic)` while any order in `('SUBMISSION_PENDING','SUBMITTED','SUBMISSION_UNKNOWN','RECONCILING')` remains unresolved. (`SUBMISSION_UNKNOWN` non-retry `IMPLEMENTED` in `executionGateway.ts`; risk-layer & `*_UNKNOWN` query inclusion `SPECIFIED` `WP-005`).
+
+## 5. V1 Code Ground Truth vs `WP-005` Target Enforcement Matrix (`GAP-003`)
+
+| Check / Rule | Code Status in `src/server/riskEngine.ts` | Target Work Package | Linked Verification |
+|---|---|---|---|
+| Emergency Stop (`L0/1/2/4`), Live Gate, Instrument Status, Account Equity > 0 | `IMPLEMENTED` | V1 Baseline | `TC-RSK-004,009,010` |
+| Live Quote Freshness (`maxDataAgeMs`) & Max Spread (`maxSpreadPct`) | `IMPLEMENTED` | V1 Baseline | `TC-RSK-005,006` |
+| Stop-Loss Side, Reward/Risk Ratio, Min Deal Size, Risk Budget `R=E*r`, Margin Util, Daily Loss (`balance` vs `equity`) | `IMPLEMENTED` | V1 Baseline | `TC-RSK-001..003,007` |
+| Multi-currency `FX_{q->a}` lookup + fail-closed `CURRENCY_MISMATCH_BLOCKED` (`GAP-001`) | `SPECIFIED` (V1 USD-matched assumption) | `WP-005` | `TC-RSK-011` |
+| Unknown-state position count (`*_UNKNOWN`) & pending/unknown order lock (`GAP-002`) | `SPECIFIED` (V1 counts `OPEN/OPENING/MODIFYING`) | `WP-005` | `TC-ORD-005,006` |
+| `maxDrawdownPct` (`E_peak`), `maxInstrumentExposurePct`, `minStopDistancePct`, `sizeIncrement` step divisibility (`GAP-003`) | `SPECIFIED` (Schema columns present; checks pending) | `WP-005` | `TC-RSK-012,014,015` |
